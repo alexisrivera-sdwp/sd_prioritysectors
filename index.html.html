@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>San Diego Priority Sectors Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --navy: #2C3347;
+      --blue: #3A6AAE;
+      --cyan: #06B7DF;
+      --light-cyan: #84D9F7;
+      --orange: #D95B32;
+      --gray-bg: #E4E4E4;
+      --card-bg: #FFFFFF;
+      --text-muted: #5A6275;
+      --border: #D4D8E0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Aptos', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: var(--gray-bg);
+      color: var(--navy);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .dashboard-header {
+      background: linear-gradient(135deg, var(--navy) 0%, #34415E 100%);
+      color: #FFFFFF;
+      padding: 1.5rem 2rem 1.25rem;
+      border-bottom: 4px solid var(--cyan);
+      box-shadow: 0 2px 10px rgba(44, 51, 71, 0.15);
+    }
+
+    .header-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .dashboard-title {
+      font-size: clamp(1.4rem, 2.4vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .selector-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .selector-label {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #E4E4E4;
+    }
+
+    .sector-select {
+      appearance: none;
+      background-color: #FFFFFF;
+      color: var(--navy);
+      border: 2px solid var(--cyan);
+      border-radius: 8px;
+      padding: 0.55rem 2.5rem 0.55rem 1rem;
+      font-size: 1rem;
+      font-weight: 600;
+      min-width: 290px;
+      max-width: 100%;
+      cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%232C3347' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.8rem center;
+    }
+
+    .sector-select:hover,
+    .sector-select:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(6, 183, 223, 0.35);
+    }
+
+    .dashboard-main {
+      flex: 1;
+      max-width: 1480px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.5rem 2rem;
+    }
+
+    .grid-3x3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 1180px) {
+      .grid-3x3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 760px) {
+      .dashboard-header,
+      .dashboard-main {
+        padding-left: 1rem;
+        padding-right: 1rem;
+      }
+      .grid-3x3 {
+        grid-template-columns: 1fr;
+      }
+      .sector-select {
+        width: 100%;
+        min-width: 0;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(44, 51, 71, 0.06);
+      padding: 1rem 1.15rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      min-height: 330px;
+      transition: box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      box-shadow: 0 6px 16px rgba(44, 51, 71, 0.11);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.55rem;
+      border-bottom: 2px solid var(--gray-bg);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.25;
+    }
+
+    .toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--navy);
+      cursor: pointer;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 38px;
+      height: 20px;
+      display: inline-block;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background-color: #C7CDD8;
+      border-radius: 20px;
+      transition: background-color 0.2s;
+    }
+
+    .toggle-slider::before {
+      content: "";
+      position: absolute;
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #FFFFFF;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background-color: var(--blue);
+    }
+
+    .toggle-switch input:checked + .toggle-slider::before {
+      transform: translateX(18px);
+    }
+
+    .chart-container {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 255px;
+    }
+
+    .dashboard-footer {
+      background-color: var(--navy);
+      color: #E4E4E4;
+      padding: 1rem 2rem;
+      font-size: 0.88rem;
+      margin-top: auto;
+    }
+
+    .footer-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="dashboard-header">
+    <div class="header-inner">
+      <h1 class="dashboard-title">San Diego Priority Sectors Dashboard</h1>
+      <div class="selector-bar">
+        <label class="selector-label" for="sectorSelect">Priority Sector:</label>
+        <select id="sectorSelect" class="sector-select" aria-label="Select Priority Sector">
+          <option value="Advanced Manufacturing">Advanced Manufacturing</option>
+          <option value="Education & Human Development">Education &amp; Human Development</option>
+          <option value="Energy, Construction & Utilities">Energy, Construction &amp; Utilities</option>
+          <option value="Healthcare">Healthcare</option>
+          <option value="Hospitality & Tourism">Hospitality &amp; Tourism</option>
+          <option value="ICT & Digital Media">ICT &amp; Digital Media</option>
+          <option value="Life Sciences & Biotechnology">Life Sciences &amp; Biotechnology</option>
+          <option value="Public Administration">Public Administration</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard-main">
+    <div class="grid-3x3">
+      <!-- Block 1 -->
+      <section class="card" id="block-1">
+        <div class="card-header">
+          <h2 class="card-title">Total jobs trend (2015-2025)</h2>
+          <label class="toggle-wrap" for="compareToggle">
+            <span>Compare</span>
+            <span class="toggle-switch">
+              <input type="checkbox" id="compareToggle" />
+              <span class="toggle-slider"></span>
+            </span>
+          </label>
+        </div>
+        <div class="chart-container"><canvas id="chart1"></canvas></div>
+      </section>
+
+      <!-- Block 2 -->
+      <section class="card" id="block-2">
+        <div class="card-header">
+          <h2 class="card-title">Hires and separations (2015-2025)</h2>
+        </div>
+        <div class="chart-container"><canvas id="chart2"></canvas></div>
+      </section>
+
+      <!-- Block 3 -->
+      <section class="card" id="block-3">
+        <div class="card-header">
+          <h2 class="card-title">Demographic change (2015-2025)</h2>
+        </div>
+        <div class="chart-container"><canvas id="chart3"></canvas></div>
+      </section>
+
+      <!-- Block 4 -->
+      <section class="card" id="block-4">
+        <div class="card-header">
+          <h2 class="card-title">Top 5 industries (2025)</h2>
+        </div>
+        <div class="chart-container"><canvas id="chart4"></canvas></div>
+      </section>
+
+      <!-- Block 5 -->
+      <section class="card" id="block-5">
+        <div class="card-header">
+          <h2 class="card-title">Top 5 occupations (2025)</h2>
+        </div>
+        <div class="chart-container"><canvas id="chart5"></canvas></div>
+      </section>
+
+      <!-- Block 6 -->
+      <section class="card" id="block-6">
+        <div class="card-header">
+          <h2 class="card-title">Job postings trend (2015-2026)</h2>
+        </div>
+        <div class="chart-container"><canvas id="chart6"></canvas></div>
+      </section>
+
+      <!-- Block 7 -->
+      <section class="card" id="block-7">
+        <div class="card-header">
+          <h2 class="card-title">Top 5 posted job titles (2025)</h2>
+        </div>
+        <div class="chart-container"><canvas id="chart7"></canvas></div>
+      </section>
+
+      <!-- Block 8 -->
+      <section class="card" id="block-8">
+        <div class="card-header">
+          <h2 class="card-title">Top 5 posting firms (2025)</h2>
+        </div>
+        <div class="chart-container"><canvas id="chart8"></canvas></div>
+      </section>
+
+      <!-- Block 9 -->
+      <section class="card" id="block-9">
+        <div class="card-header">
+          <h2 class="card-title">Top 5 posted skills (2025)</h2>
+        </div>
+        <div class="chart-container"><canvas id="chart9"></canvas></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="dashboard-footer">
+    <div class="footer-inner">
+      <span>Source: Based on QCEW and Lightcast</span>
+      <span>License: CC-BY 4.0</span>
+    </div>
+  </footer>
+
+  <script>
+    const DATA_JOBS = [{"year":2015,"sector_label":"Life Sciences & Biotechnology","region":"jobs_sd","jobs":59639.9,"jobs_indexed":87.85,"region_label":"San Diego"},{"year":2015,"sector_label":"Life Sciences & Biotechnology","region":"jobs_ca","jobs":383465.4,"jobs_indexed":90.01,"region_label":"California"},{"year":2015,"sector_label":"Life Sciences & Biotechnology","region":"jobs_usa","jobs":2664578.7,"jobs_indexed":93.22,"region_label":"United States"},{"year":2016,"sector_label":"Life Sciences & Biotechnology","region":"jobs_sd","jobs":61044.1,"jobs_indexed":89.92,"region_label":"San Diego"},{"year":2016,"sector_label":"Life Sciences & Biotechnology","region":"jobs_ca","jobs":395227.7,"jobs_indexed":92.77,"region_label":"California"},{"year":2016,"sector_label":"Life Sciences & Biotechnology","region":"jobs_usa","jobs":2715754.9,"jobs_indexed":95.01,"region_label":"United States"},{"year":2017,"sector_label":"Life Sciences & Biotechnology","region":"jobs_sd","jobs":59830.5,"jobs_indexed":88.13,"region_label":"San Diego"},{"year":2017,"sector_label":"Life Sciences & Biotechnology","region":"jobs_ca","jobs":392645.1,"jobs_indexed":92.16,"region_label":"California"},{"year":2017,"sector_label":"Life Sciences & Biotechnology","region":"jobs_usa","jobs":2710853.0,"jobs_indexed":94.84,"region_label":"United States"},{"year":2018,"sector_label":"Life Sciences & Biotechnology","region":"jobs_sd","jobs":63575.7,"jobs_indexed":93.65,"region_label":"San Diego"},{"year":2018,"sector_label":"Life Sciences & Biotechnology","region":"jobs_ca","jobs":406898.4,"jobs_indexed":95.51,"region_label":"California"},{"year":2018,"sector_label":"Life Sciences & Biotechnology","region":"jobs_usa","jobs":2790282.9,"jobs_indexed":97.62,"region_label":"United States"},{"year":2019,"sector_label":"Life Sciences & Biotechnology","region":"jobs_sd","jobs":66890.9,"jobs_indexed":98.53,"region_label":"San Diego"},{"year":2019,"sector_label":"Life Sciences & Biotechnology","region":"jobs_ca","jobs":419424.0,"jobs_indexed":98.45,"region_label":"California"},{"year":2019,"sector_label":"Life Sciences & Biotechnology","region":"jobs_usa","jobs":2851589.4,"jobs_indexed":99.77,"region_label":"United States"},{"year":2020,"sector_label":"Life Sciences & Biotechnology","region":"jobs_sd","jobs":67889.8,"jobs_indexed":100.0,"region_label":"San Diego"},{"year":2020,"sector_label":"Life Sciences & Biotechnology","region":"jobs_ca","jobs":426026.3,"jobs_indexed":100.0,"region_label":"California"},{"year":2020,"sector_label":"Life Sciences & Biotechnology","region":"jobs_usa","jobs":2858246.9,"jobs_indexed":100.0,"region_label":"United States"},{"year":2021,"sector_label":"Life Sciences & Biotechnology","region":"jobs_sd","jobs":73684.3,"jobs_indexed":108.54,"region_label":"San Diego"},{"year":2021,"sector_label":"Life Sciences & Biotechnology","region":"jobs_ca","jobs":452296.4,"jobs_indexed":106.17,"region_label":"California"},{"year":2021,"sector_label":"Life Sciences & Biotechnology","region":"jobs_usa","jobs":2999432.4,"jobs_indexed":104.94,"region_label":"United States"},{"year":2022,"sector_label":"Life Sciences & Biotechnology","region":"jobs_sd","jobs":79018.7,"jobs_indexed":116.39,"region_label":"San Diego"},{"year":2022,"sector_label":"Life Sciences & Biotechnology","region":"jobs_ca","jobs":475898.1,"jobs_indexed":111.71,"region_label":"California"},{"year":2022,"sector_label":"Life Sciences & Biotechnology","region":"jobs_usa","jobs":3102205.3,"jobs_indexed":108.54,"region_label":"United States"},{"year":2023,"sector_label":"Life Sciences & Biotechnology","region":"jobs_sd","jobs":75977.7,"jobs_indexed":111.91,"region_label":"San Diego"},{"year":2023,"sector_label":"Life Sciences & Biotechnology","region":"jobs_ca","jobs":467752.1,"jobs_indexed":109.79,"region_label":"California"},{"year":2023,"sector_label":"Life Sciences & Biotechnology","region":"jobs_usa","jobs":3133612.2,"jobs_indexed":109.63,"region_label":"United States"},{"year":2024,"sector_label":"Life Sciences & Biotechnology","region":"jobs_sd","jobs":70141.0,"jobs_indexed":103.32,"region_label":"San Diego"},{"year":2024,"sector_label":"Life Sciences & Biotechnology","region":"jobs_ca","jobs":453966.8,"jobs_indexed":106.56,"region_label":"California"},{"year":2024,"sector_label":"Life Sciences & Biotechnology","region":"jobs_usa","jobs":3114605.1,"jobs_indexed":108.97,"region_label":"United States"},{"year":2025,"sector_label":"Life Sciences & Biotechnology","region":"jobs_sd","jobs":67538.6,"jobs_indexed":99.48,"region_label":"San Diego"},{"year":2025,"sector_label":"Life Sciences & Biotechnology","region":"jobs_ca","jobs":443742.9,"jobs_indexed":104.16,"region_label":"California"},{"year":2025,"sector_label":"Life Sciences & Biotechnology","region":"jobs_usa","jobs":3093613.1,"jobs_indexed":108.23,"region_label":"United States"},{"year":2015,"sector_label":"Energy, Construction & Utilities","region":"jobs_sd","jobs":96695.3,"jobs_indexed":86.9,"region_label":"San Diego"},{"year":2015,"sector_label":"Energy, Construction & Utilities","region":"jobs_ca","jobs":1000652.5,"jobs_indexed":87.7,"region_label":"California"},{"year":2015,"sector_label":"Energy, Construction & Utilities","region":"jobs_usa","jobs":9348821.6,"jobs_indexed":93.2,"region_label":"United States"},{"year":2016,"sector_label":"Energy, Construction & Utilities","region":"jobs_sd","jobs":103990.0,"jobs_indexed":93.46,"region_label":"San Diego"},{"year":2016,"sector_label":"Energy, Construction & Utilities","region":"jobs_ca","jobs":1041990.1,"jobs_indexed":91.32,"region_label":"California"},{"year":2016,"sector_label":"Energy, Construction & Utilities","region":"jobs_usa","jobs":9490594.5,"jobs_indexed":94.61,"region_label":"United States"},{"year":2017,"sector_label":"Energy, Construction & Utilities","region":"jobs_sd","jobs":108039.2,"jobs_indexed":97.1,"region_label":"San Diego"},{"year":2017,"sector_label":"Energy, Construction & Utilities","region":"jobs_ca","jobs":1082286.4,"jobs_indexed":94.85,"region_label":"California"},{"year":2017,"sector_label":"Energy, Construction & Utilities","region":"jobs_usa","jobs":9769480.4,"jobs_indexed":97.39,"region_label":"United States"},{"year":2018,"sector_label":"Energy, Construction & Utilities","region":"jobs_sd","jobs":113236.2,"jobs_indexed":101.77,"region_label":"San Diego"},{"year":2018,"sector_label":"Energy, Construction & Utilities","region":"jobs_ca","jobs":1144160.8,"jobs_indexed":100.27,"region_label":"California"},{"year":2018,"sector_label":"Energy, Construction & Utilities","region":"jobs_usa","jobs":10174340.7,"jobs_indexed":101.43,"region_label":"United States"},{"year":2019,"sector_label":"Energy, Construction & Utilities","region":"jobs_sd","jobs":114065.8,"jobs_indexed":102.51,"region_label":"San Diego"},{"year":2019,"sector_label":"Energy, Construction & Utilities","region":"jobs_ca","jobs":1176093.9,"jobs_indexed":103.07,"region_label":"California"},{"year":2019,"sector_label":"Energy, Construction & Utilities","region":"jobs_usa","jobs":10445915.4,"jobs_indexed":104.14,"region_label":"United States"},{"year":2020,"sector_label":"Energy, Construction & Utilities","region":"jobs_sd","jobs":111270.0,"jobs_indexed":100.0,"region_label":"San Diego"},{"year":2020,"sector_label":"Energy, Construction & Utilities","region":"jobs_ca","jobs":1141029.3,"jobs_indexed":100.0,"region_label":"California"},{"year":2020,"sector_label":"Energy, Construction & Utilities","region":"jobs_usa","jobs":10030899.6,"jobs_indexed":100.0,"region_label":"United States"},{"year":2021,"sector_label":"Energy, Construction & Utilities","region":"jobs_sd","jobs":115241.9,"jobs_indexed":103.57,"region_label":"San Diego"},{"year":2021,"sector_label":"Energy, Construction & Utilities","region":"jobs_ca","jobs":1175664.0,"jobs_indexed":103.04,"region_label":"California"},{"year":2021,"sector_label":"Energy, Construction & Utilities","region":"jobs_usa","jobs":10273691.7,"jobs_indexed":102.42,"region_label":"United States"},{"year":2022,"sector_label":"Energy, Construction & Utilities","region":"jobs_sd","jobs":119637.0,"jobs_indexed":107.52,"region_label":"San Diego"},{"year":2022,"sector_label":"Energy, Construction & Utilities","region":"jobs_ca","jobs":1212539.0,"jobs_indexed":106.27,"region_label":"California"},{"year":2022,"sector_label":"Energy, Construction & Utilities","region":"jobs_usa","jobs":10702420.4,"jobs_indexed":106.69,"region_label":"United States"},{"year":2023,"sector_label":"Energy, Construction & Utilities","region":"jobs_sd","jobs":122795.9,"jobs_indexed":110.36,"region_label":"San Diego"},{"year":2023,"sector_label":"Energy, Construction & Utilities","region":"jobs_ca","jobs":1213565.9,"jobs_indexed":106.36,"region_label":"California"},{"year":2023,"sector_label":"Energy, Construction & Utilities","region":"jobs_usa","jobs":11054076.1,"jobs_indexed":110.2,"region_label":"United States"},{"year":2024,"sector_label":"Energy, Construction & Utilities","region":"jobs_sd","jobs":123672.9,"jobs_indexed":111.15,"region_label":"San Diego"},{"year":2024,"sector_label":"Energy, Construction & Utilities","region":"jobs_ca","jobs":1217290.5,"jobs_indexed":106.68,"region_label":"California"},{"year":2024,"sector_label":"Energy, Construction & Utilities","region":"jobs_usa","jobs":11290172.0,"jobs_indexed":112.55,"region_label":"United States"},{"year":2025,"sector_label":"Energy, Construction & Utilities","region":"jobs_sd","jobs":122628.1,"jobs_indexed":110.21,"region_label":"San Diego"},{"year":2025,"sector_label":"Energy, Construction & Utilities","region":"jobs_ca","jobs":1205134.8,"jobs_indexed":105.62,"region_label":"California"},{"year":2025,"sector_label":"Energy, Construction & Utilities","region":"jobs_usa","jobs":11392493.6,"jobs_indexed":113.57,"region_label":"United States"},{"year":2015,"sector_label":"Education & Human Development","region":"jobs_sd","jobs":68349.1,"jobs_indexed":91.58,"region_label":"San Diego"},{"year":2015,"sector_label":"Education & Human Development","region":"jobs_ca","jobs":975064.1,"jobs_indexed":88.33,"region_label":"California"},{"year":2015,"sector_label":"Education & Human Development","region":"jobs_usa","jobs":6131962.6,"jobs_indexed":93.23,"region_label":"United States"},{"year":2016,"sector_label":"Education & Human Development","region":"jobs_sd","jobs":69742.4,"jobs_indexed":93.45,"region_label":"San Diego"},{"year":2016,"sector_label":"Education & Human Development","region":"jobs_ca","jobs":1021073.5,"jobs_indexed":92.5,"region_label":"California"},{"year":2016,"sector_label":"Education & Human Development","region":"jobs_usa","jobs":6346275.9,"jobs_indexed":96.49,"region_label":"United States"},{"year":2017,"sector_label":"Education & Human Development","region":"jobs_sd","jobs":71737.3,"jobs_indexed":96.12,"region_label":"San Diego"},{"year":2017,"sector_label":"Education & Human Development","region":"jobs_ca","jobs":1068723.8,"jobs_indexed":96.81,"region_label":"California"},{"year":2017,"sector_label":"Education & Human Development","region":"jobs_usa","jobs":6544197.1,"jobs_indexed":99.5,"region_label":"United States"},{"year":2018,"sector_label":"Education & Human Development","region":"jobs_sd","jobs":74289.0,"jobs_indexed":99.54,"region_label":"San Diego"},{"year":2018,"sector_label":"Education & Human Development","region":"jobs_ca","jobs":1109911.6,"jobs_indexed":100.54,"region_label":"California"},{"year":2018,"sector_label":"Education & Human Development","region":"jobs_usa","jobs":6748456.7,"jobs_indexed":102.6,"region_label":"United States"},{"year":2019,"sector_label":"Education & Human Development","region":"jobs_sd","jobs":77845.0,"jobs_indexed":104.31,"region_label":"San Diego"},{"year":2019,"sector_label":"Education & Human Development","region":"jobs_ca","jobs":1151350.6,"jobs_indexed":104.3,"region_label":"California"},{"year":2019,"sector_label":"Education & Human Development","region":"jobs_usa","jobs":6949296.9,"jobs_indexed":105.65,"region_label":"United States"},{"year":2020,"sector_label":"Education & Human Development","region":"jobs_sd","jobs":74630.4,"jobs_indexed":100.0,"region_label":"San Diego"},{"year":2020,"sector_label":"Education & Human Development","region":"jobs_ca","jobs":1103908.7,"jobs_indexed":100.0,"region_label":"California"},{"year":2020,"sector_label":"Education & Human Development","region":"jobs_usa","jobs":6577374.5,"jobs_indexed":100.0,"region_label":"United States"},{"year":2021,"sector_label":"Education & Human Development","region":"jobs_sd","jobs":74814.2,"jobs_indexed":100.25,"region_label":"San Diego"},{"year":2021,"sector_label":"Education & Human Development","region":"jobs_ca","jobs":1137367.2,"jobs_indexed":103.03,"region_label":"California"},{"year":2021,"sector_label":"Education & Human Development","region":"jobs_usa","jobs":6791281.7,"jobs_indexed":103.25,"region_label":"United States"},{"year":2022,"sector_label":"Education & Human Development","region":"jobs_sd","jobs":82435.7,"jobs_indexed":110.46,"region_label":"San Diego"},{"year":2022,"sector_label":"Education & Human Development","region":"jobs_ca","jobs":1219987.7,"jobs_indexed":110.52,"region_label":"California"},{"year":2022,"sector_label":"Education & Human Development","region":"jobs_usa","jobs":7171865.6,"jobs_indexed":109.04,"region_label":"United States"},{"year":2023,"sector_label":"Education & Human Development","region":"jobs_sd","jobs":85409.2,"jobs_indexed":114.44,"region_label":"San Diego"},{"year":2023,"sector_label":"Education & Human Development","region":"jobs_ca","jobs":1266263.0,"jobs_indexed":114.71,"region_label":"California"},{"year":2023,"sector_label":"Education & Human Development","region":"jobs_usa","jobs":7533743.6,"jobs_indexed":114.54,"region_label":"United States"},{"year":2024,"sector_label":"Education & Human Development","region":"jobs_sd","jobs":93307.0,"jobs_indexed":125.03,"region_label":"San Diego"},{"year":2024,"sector_label":"Education & Human Development","region":"jobs_ca","jobs":1390163.3,"jobs_indexed":125.93,"region_label":"California"},{"year":2024,"sector_label":"Education & Human Development","region":"jobs_usa","jobs":7884067.7,"jobs_indexed":119.87,"region_label":"United States"},{"year":2025,"sector_label":"Education & Human Development","region":"jobs_sd","jobs":97289.4,"jobs_indexed":130.36,"region_label":"San Diego"},{"year":2025,"sector_label":"Education & Human Development","region":"jobs_ca","jobs":1463431.6,"jobs_indexed":132.57,"region_label":"California"},{"year":2025,"sector_label":"Education & Human Development","region":"jobs_usa","jobs":8140952.9,"jobs_indexed":123.77,"region_label":"United States"},{"year":2015,"sector_label":"Public Administration","region":"jobs_sd","jobs":223129.5,"jobs_indexed":98.45,"region_label":"San Diego"},{"year":2015,"sector_label":"Public Administration","region":"jobs_ca","jobs":2378701.1,"jobs_indexed":98.65,"region_label":"California"},{"year":2015,"sector_label":"Public Administration","region":"jobs_usa","jobs":21183983.2,"jobs_indexed":100.1,"region_label":"United States"},{"year":2016,"sector_label":"Public Administration","region":"jobs_sd","jobs":227996.0,"jobs_indexed":100.6,"region_label":"San Diego"},{"year":2016,"sector_label":"Public Administration","region":"jobs_ca","jobs":2430288.4,"jobs_indexed":100.79,"region_label":"California"},{"year":2016,"sector_label":"Public Administration","region":"jobs_usa","jobs":21365447.4,"jobs_indexed":100.95,"region_label":"United States"},{"year":2017,"sector_label":"Public Administration","region":"jobs_sd","jobs":231806.4,"jobs_indexed":102.28,"region_label":"San Diego"},{"year":2017,"sector_label":"Public Administration","region":"jobs_ca","jobs":2461049.8,"jobs_indexed":102.06,"region_label":"California"},{"year":2017,"sector_label":"Public Administration","region":"jobs_usa","jobs":21473293.5,"jobs_indexed":101.46,"region_label":"United States"},{"year":2018,"sector_label":"Public Administration","region":"jobs_sd","jobs":233320.5,"jobs_indexed":102.94,"region_label":"San Diego"},{"year":2018,"sector_label":"Public Administration","region":"jobs_ca","jobs":2479845.6,"jobs_indexed":102.84,"region_label":"California"},{"year":2018,"sector_label":"Public Administration","region":"jobs_usa","jobs":21579917.8,"jobs_indexed":101.97,"region_label":"United States"},{"year":2019,"sector_label":"Public Administration","region":"jobs_sd","jobs":236163.0,"jobs_indexed":104.2,"region_label":"San Diego"},{"year":2019,"sector_label":"Public Administration","region":"jobs_ca","jobs":2503911.3,"jobs_indexed":103.84,"region_label":"California"},{"year":2019,"sector_label":"Public Administration","region":"jobs_usa","jobs":21746348.7,"jobs_indexed":102.75,"region_label":"United States"},{"year":2020,"sector_label":"Public Administration","region":"jobs_sd","jobs":226647.3,"jobs_indexed":100.0,"region_label":"San Diego"},{"year":2020,"sector_label":"Public Administration","region":"jobs_ca","jobs":2411344.9,"jobs_indexed":100.0,"region_label":"California"},{"year":2020,"sector_label":"Public Administration","region":"jobs_usa","jobs":21163761.4,"jobs_indexed":100.0,"region_label":"United States"},{"year":2021,"sector_label":"Public Administration","region":"jobs_sd","jobs":229428.9,"jobs_indexed":101.23,"region_label":"San Diego"},{"year":2021,"sector_label":"Public Administration","region":"jobs_ca","jobs":2399565.0,"jobs_indexed":99.51,"region_label":"California"},{"year":2021,"sector_label":"Public Administration","region":"jobs_usa","jobs":21063416.6,"jobs_indexed":99.53,"region_label":"United States"},{"year":2022,"sector_label":"Public Administration","region":"jobs_sd","jobs":230910.5,"jobs_indexed":101.88,"region_label":"San Diego"},{"year":2022,"sector_label":"Public Administration","region":"jobs_ca","jobs":2464984.2,"jobs_indexed":102.22,"region_label":"California"},{"year":2022,"sector_label":"Public Administration","region":"jobs_usa","jobs":21307599.8,"jobs_indexed":100.68,"region_label":"United States"},{"year":2023,"sector_label":"Public Administration","region":"jobs_sd","jobs":237632.1,"jobs_indexed":104.85,"region_label":"San Diego"},{"year":2023,"sector_label":"Public Administration","region":"jobs_ca","jobs":2543022.0,"jobs_indexed":105.46,"region_label":"California"},{"year":2023,"sector_label":"Public Administration","region":"jobs_usa","jobs":21851228.0,"jobs_indexed":103.25,"region_label":"United States"},{"year":2024,"sector_label":"Public Administration","region":"jobs_sd","jobs":245506.8,"jobs_indexed":108.32,"region_label":"San Diego"},{"year":2024,"sector_label":"Public Administration","region":"jobs_ca","jobs":2636932.0,"jobs_indexed":109.36,"region_label":"California"},{"year":2024,"sector_label":"Public Administration","region":"jobs_usa","jobs":22420675.1,"jobs_indexed":105.94,"region_label":"United States"},{"year":2025,"sector_label":"Public Administration","region":"jobs_sd","jobs":246879.9,"jobs_indexed":108.93,"region_label":"San Diego"},{"year":2025,"sector_label":"Public Administration","region":"jobs_ca","jobs":2666296.7,"jobs_indexed":110.57,"region_label":"California"},{"year":2025,"sector_label":"Public Administration","region":"jobs_usa","jobs":22583008.1,"jobs_indexed":106.71,"region_label":"United States"},{"year":2015,"sector_label":"Healthcare","region":"jobs_sd","jobs":119536.8,"jobs_indexed":90.61,"region_label":"San Diego"},{"year":2015,"sector_label":"Healthcare","region":"jobs_ca","jobs":1433071.2,"jobs_indexed":90.75,"region_label":"California"},{"year":2015,"sector_label":"Healthcare","region":"jobs_usa","jobs":15150133.8,"jobs_indexed":95.07,"region_label":"United States"},{"year":2016,"sector_label":"Healthcare","region":"jobs_sd","jobs":124484.1,"jobs_indexed":94.36,"region_label":"San Diego"},{"year":2016,"sector_label":"Healthcare","region":"jobs_ca","jobs":1476567.5,"jobs_indexed":93.5,"region_label":"California"},{"year":2016,"sector_label":"Healthcare","region":"jobs_usa","jobs":15510661.8,"jobs_indexed":97.33,"region_label":"United States"},{"year":2017,"sector_label":"Healthcare","region":"jobs_sd","jobs":128900.7,"jobs_indexed":97.71,"region_label":"San Diego"},{"year":2017,"sector_label":"Healthcare","region":"jobs_ca","jobs":1520759.9,"jobs_indexed":96.3,"region_label":"California"},{"year":2017,"sector_label":"Healthcare","region":"jobs_usa","jobs":15803650.1,"jobs_indexed":99.17,"region_label":"United States"},{"year":2018,"sector_label":"Healthcare","region":"jobs_sd","jobs":131006.4,"jobs_indexed":99.3,"region_label":"San Diego"},{"year":2018,"sector_label":"Healthcare","region":"jobs_ca","jobs":1571006.6,"jobs_indexed":99.48,"region_label":"California"},{"year":2018,"sector_label":"Healthcare","region":"jobs_usa","jobs":16119826.2,"jobs_indexed":101.16,"region_label":"United States"},{"year":2019,"sector_label":"Healthcare","region":"jobs_sd","jobs":135464.4,"jobs_indexed":102.68,"region_label":"San Diego"},{"year":2019,"sector_label":"Healthcare","region":"jobs_ca","jobs":1615978.1,"jobs_indexed":102.33,"region_label":"California"},{"year":2019,"sector_label":"Healthcare","region":"jobs_usa","jobs":16408652.2,"jobs_indexed":102.97,"region_label":"United States"},{"year":2020,"sector_label":"Healthcare","region":"jobs_sd","jobs":131928.3,"jobs_indexed":100.0,"region_label":"San Diego"},{"year":2020,"sector_label":"Healthcare","region":"jobs_ca","jobs":1579152.2,"jobs_indexed":100.0,"region_label":"California"},{"year":2020,"sector_label":"Healthcare","region":"jobs_usa","jobs":15935712.0,"jobs_indexed":100.0,"region_label":"United States"},{"year":2021,"sector_label":"Healthcare","region":"jobs_sd","jobs":137346.3,"jobs_indexed":104.11,"region_label":"San Diego"},{"year":2021,"sector_label":"Healthcare","region":"jobs_ca","jobs":1627495.2,"jobs_indexed":103.06,"region_label":"California"},{"year":2021,"sector_label":"Healthcare","region":"jobs_usa","jobs":16152265.0,"jobs_indexed":101.36,"region_label":"United States"},{"year":2022,"sector_label":"Healthcare","region":"jobs_sd","jobs":143689.5,"jobs_indexed":108.91,"region_label":"San Diego"},{"year":2022,"sector_label":"Healthcare","region":"jobs_ca","jobs":1665959.8,"jobs_indexed":105.5,"region_label":"California"},{"year":2022,"sector_label":"Healthcare","region":"jobs_usa","jobs":16433167.0,"jobs_indexed":103.12,"region_label":"United States"},{"year":2023,"sector_label":"Healthcare","region":"jobs_sd","jobs":153481.1,"jobs_indexed":116.34,"region_label":"San Diego"},{"year":2023,"sector_label":"Healthcare","region":"jobs_ca","jobs":1743525.2,"jobs_indexed":110.41,"region_label":"California"},{"year":2023,"sector_label":"Healthcare","region":"jobs_usa","jobs":17124589.8,"jobs_indexed":107.46,"region_label":"United States"},{"year":2024,"sector_label":"Healthcare","region":"jobs_sd","jobs":160323.5,"jobs_indexed":121.52,"region_label":"San Diego"},{"year":2024,"sector_label":"Healthcare","region":"jobs_ca","jobs":1817919.2,"jobs_indexed":115.12,"region_label":"California"},{"year":2024,"sector_label":"Healthcare","region":"jobs_usa","jobs":17796426.0,"jobs_indexed":111.68,"region_label":"United States"},{"year":2025,"sector_label":"Healthcare","region":"jobs_sd","jobs":163531.7,"jobs_indexed":123.95,"region_label":"San Diego"},{"year":2025,"sector_label":"Healthcare","region":"jobs_ca","jobs":1868788.7,"jobs_indexed":118.34,"region_label":"California"},{"year":2025,"sector_label":"Healthcare","region":"jobs_usa","jobs":18163087.9,"jobs_indexed":113.98,"region_label":"United States"},{"year":2015,"sector_label":"Hospitality & Tourism","region":"jobs_sd","jobs":184410.8,"jobs_indexed":125.82,"region_label":"San Diego"},{"year":2015,"sector_label":"Hospitality & Tourism","region":"jobs_ca","jobs":1844648.7,"jobs_indexed":122.06,"region_label":"California"},{"year":2015,"sector_label":"Hospitality & Tourism","region":"jobs_usa","jobs":15382534.8,"jobs_indexed":118.27,"region_label":"United States"},{"year":2016,"sector_label":"Hospitality & Tourism","region":"jobs_sd","jobs":192519.7,"jobs_indexed":131.36,"region_label":"San Diego"},{"year":2016,"sector_label":"Hospitality & Tourism","region":"jobs_ca","jobs":1919619.4,"jobs_indexed":127.02,"region_label":"California"},{"year":2016,"sector_label":"Hospitality & Tourism","region":"jobs_usa","jobs":15854261.8,"jobs_indexed":121.9,"region_label":"United States"},{"year":2017,"sector_label":"Hospitality & Tourism","region":"jobs_sd","jobs":196581.3,"jobs_indexed":134.13,"region_label":"San Diego"},{"year":2017,"sector_label":"Hospitality & Tourism","region":"jobs_ca","jobs":1971613.8,"jobs_indexed":130.46,"region_label":"California"},{"year":2017,"sector_label":"Hospitality & Tourism","region":"jobs_usa","jobs":16197874.2,"jobs_indexed":124.54,"region_label":"United States"},{"year":2018,"sector_label":"Hospitality & Tourism","region":"jobs_sd","jobs":201832.8,"jobs_indexed":137.71,"region_label":"San Diego"},{"year":2018,"sector_label":"Hospitality & Tourism","region":"jobs_ca","jobs":2026868.8,"jobs_indexed":134.12,"region_label":"California"},{"year":2018,"sector_label":"Hospitality & Tourism","region":"jobs_usa","jobs":16491593.9,"jobs_indexed":126.8,"region_label":"United States"},{"year":2019,"sector_label":"Hospitality & Tourism","region":"jobs_sd","jobs":204881.8,"jobs_indexed":139.79,"region_label":"San Diego"},{"year":2019,"sector_label":"Hospitality & Tourism","region":"jobs_ca","jobs":2076061.7,"jobs_indexed":137.37,"region_label":"California"},{"year":2019,"sector_label":"Hospitality & Tourism","region":"jobs_usa","jobs":16750719.5,"jobs_indexed":128.79,"region_label":"United States"},{"year":2020,"sector_label":"Hospitality & Tourism","region":"jobs_sd","jobs":146561.9,"jobs_indexed":100.0,"region_label":"San Diego"},{"year":2020,"sector_label":"Hospitality & Tourism","region":"jobs_ca","jobs":1511268.6,"jobs_indexed":100.0,"region_label":"California"},{"year":2020,"sector_label":"Hospitality & Tourism","region":"jobs_usa","jobs":13006464.0,"jobs_indexed":100.0,"region_label":"United States"},{"year":2021,"sector_label":"Hospitality & Tourism","region":"jobs_sd","jobs":163146.4,"jobs_indexed":111.32,"region_label":"San Diego"},{"year":2021,"sector_label":"Hospitality & Tourism","region":"jobs_ca","jobs":1666953.9,"jobs_indexed":110.3,"region_label":"California"},{"year":2021,"sector_label":"Hospitality & Tourism","region":"jobs_usa","jobs":14324973.1,"jobs_indexed":110.14,"region_label":"United States"},{"year":2022,"sector_label":"Hospitality & Tourism","region":"jobs_sd","jobs":194905.5,"jobs_indexed":132.99,"region_label":"San Diego"},{"year":2022,"sector_label":"Hospitality & Tourism","region":"jobs_ca","jobs":1961363.8,"jobs_indexed":129.78,"region_label":"California"},{"year":2022,"sector_label":"Hospitality & Tourism","region":"jobs_usa","jobs":15948409.7,"jobs_indexed":122.62,"region_label":"United States"},{"year":2023,"sector_label":"Hospitality & Tourism","region":"jobs_sd","jobs":202621.4,"jobs_indexed":138.25,"region_label":"San Diego"},{"year":2023,"sector_label":"Hospitality & Tourism","region":"jobs_ca","jobs":2038931.1,"jobs_indexed":134.92,"region_label":"California"},{"year":2023,"sector_label":"Hospitality & Tourism","region":"jobs_usa","jobs":16707296.4,"jobs_indexed":128.45,"region_label":"United States"},{"year":2024,"sector_label":"Hospitality & Tourism","region":"jobs_sd","jobs":204010.2,"jobs_indexed":139.2,"region_label":"San Diego"},{"year":2024,"sector_label":"Hospitality & Tourism","region":"jobs_ca","jobs":2048132.4,"jobs_indexed":135.52,"region_label":"California"},{"year":2024,"sector_label":"Hospitality & Tourism","region":"jobs_usa","jobs":17039549.3,"jobs_indexed":131.01,"region_label":"United States"},{"year":2025,"sector_label":"Hospitality & Tourism","region":"jobs_sd","jobs":204224.2,"jobs_indexed":139.34,"region_label":"San Diego"},{"year":2025,"sector_label":"Hospitality & Tourism","region":"jobs_ca","jobs":2047396.8,"jobs_indexed":135.48,"region_label":"California"},{"year":2025,"sector_label":"Hospitality & Tourism","region":"jobs_usa","jobs":17091134.8,"jobs_indexed":131.4,"region_label":"United States"},{"year":2015,"sector_label":"ICT & Digital Media","region":"jobs_sd","jobs":45985.5,"jobs_indexed":88.92,"region_label":"San Diego"},{"year":2015,"sector_label":"ICT & Digital Media","region":"jobs_ca","jobs":781088.8,"jobs_indexed":88.79,"region_label":"California"},{"year":2015,"sector_label":"ICT & Digital Media","region":"jobs_usa","jobs":4712853.9,"jobs_indexed":94.94,"region_label":"United States"},{"year":2016,"sector_label":"ICT & Digital Media","region":"jobs_sd","jobs":46834.5,"jobs_indexed":90.56,"region_label":"San Diego"},{"year":2016,"sector_label":"ICT & Digital Media","region":"jobs_ca","jobs":826119.7,"jobs_indexed":93.9,"region_label":"California"},{"year":2016,"sector_label":"ICT & Digital Media","region":"jobs_usa","jobs":4823667.6,"jobs_indexed":97.17,"region_label":"United States"},{"year":2017,"sector_label":"ICT & Digital Media","region":"jobs_sd","jobs":49993.4,"jobs_indexed":96.67,"region_label":"San Diego"},{"year":2017,"sector_label":"ICT & Digital Media","region":"jobs_ca","jobs":837342.5,"jobs_indexed":95.18,"region_label":"California"},{"year":2017,"sector_label":"ICT & Digital Media","region":"jobs_usa","jobs":4887994.3,"jobs_indexed":98.47,"region_label":"United States"},{"year":2018,"sector_label":"ICT & Digital Media","region":"jobs_sd","jobs":51976.1,"jobs_indexed":100.5,"region_label":"San Diego"},{"year":2018,"sector_label":"ICT & Digital Media","region":"jobs_ca","jobs":864057.7,"jobs_indexed":98.22,"region_label":"California"},{"year":2018,"sector_label":"ICT & Digital Media","region":"jobs_usa","jobs":4986700.4,"jobs_indexed":100.45,"region_label":"United States"},{"year":2019,"sector_label":"ICT & Digital Media","region":"jobs_sd","jobs":53208.4,"jobs_indexed":102.89,"region_label":"San Diego"},{"year":2019,"sector_label":"ICT & Digital Media","region":"jobs_ca","jobs":906080.5,"jobs_indexed":102.99,"region_label":"California"},{"year":2019,"sector_label":"ICT & Digital Media","region":"jobs_usa","jobs":5088392.2,"jobs_indexed":102.5,"region_label":"United States"},{"year":2020,"sector_label":"ICT & Digital Media","region":"jobs_sd","jobs":51715.7,"jobs_indexed":100.0,"region_label":"San Diego"},{"year":2020,"sector_label":"ICT & Digital Media","region":"jobs_ca","jobs":879750.0,"jobs_indexed":100.0,"region_label":"California"},{"year":2020,"sector_label":"ICT & Digital Media","region":"jobs_usa","jobs":4964137.6,"jobs_indexed":100.0,"region_label":"United States"},{"year":2021,"sector_label":"ICT & Digital Media","region":"jobs_sd","jobs":52824.7,"jobs_indexed":102.14,"region_label":"San Diego"},{"year":2021,"sector_label":"ICT & Digital Media","region":"jobs_ca","jobs":916406.5,"jobs_indexed":104.17,"region_label":"California"},{"year":2021,"sector_label":"ICT & Digital Media","region":"jobs_usa","jobs":5194636.9,"jobs_indexed":104.64,"region_label":"United States"},{"year":2022,"sector_label":"ICT & Digital Media","region":"jobs_sd","jobs":52405.2,"jobs_indexed":101.33,"region_label":"San Diego"},{"year":2022,"sector_label":"ICT & Digital Media","region":"jobs_ca","jobs":973100.7,"jobs_indexed":110.61,"region_label":"California"},{"year":2022,"sector_label":"ICT & Digital Media","region":"jobs_usa","jobs":5572376.6,"jobs_indexed":112.25,"region_label":"United States"},{"year":2023,"sector_label":"ICT & Digital Media","region":"jobs_sd","jobs":50312.9,"jobs_indexed":97.29,"region_label":"San Diego"},{"year":2023,"sector_label":"ICT & Digital Media","region":"jobs_ca","jobs":911090.4,"jobs_indexed":103.56,"region_label":"California"},{"year":2023,"sector_label":"ICT & Digital Media","region":"jobs_usa","jobs":5490448.2,"jobs_indexed":110.6,"region_label":"United States"},{"year":2024,"sector_label":"ICT & Digital Media","region":"jobs_sd","jobs":47264.1,"jobs_indexed":91.39,"region_label":"San Diego"},{"year":2024,"sector_label":"ICT & Digital Media","region":"jobs_ca","jobs":886534.3,"jobs_indexed":100.77,"region_label":"California"},{"year":2024,"sector_label":"ICT & Digital Media","region":"jobs_usa","jobs":5388310.0,"jobs_indexed":108.54,"region_label":"United States"},{"year":2025,"sector_label":"ICT & Digital Media","region":"jobs_sd","jobs":44670.7,"jobs_indexed":86.38,"region_label":"San Diego"},{"year":2025,"sector_label":"ICT & Digital Media","region":"jobs_ca","jobs":864758.5,"jobs_indexed":98.3,"region_label":"California"},{"year":2025,"sector_label":"ICT & Digital Media","region":"jobs_usa","jobs":5307756.2,"jobs_indexed":106.92,"region_label":"United States"},{"year":2015,"sector_label":"Advanced Manufacturing","region":"jobs_sd","jobs":86536.9,"jobs_indexed":96.83,"region_label":"San Diego"},{"year":2015,"sector_label":"Advanced Manufacturing","region":"jobs_ca","jobs":1162529.6,"jobs_indexed":102.85,"region_label":"California"},{"year":2015,"sector_label":"Advanced Manufacturing","region":"jobs_usa","jobs":11657749.9,"jobs_indexed":102.35,"region_label":"United States"},{"year":2016,"sector_label":"Advanced Manufacturing","region":"jobs_sd","jobs":86467.0,"jobs_indexed":96.75,"region_label":"San Diego"},{"year":2016,"sector_label":"Advanced Manufacturing","region":"jobs_ca","jobs":1167384.1,"jobs_indexed":103.28,"region_label":"California"},{"year":2016,"sector_label":"Advanced Manufacturing","region":"jobs_usa","jobs":11651587.6,"jobs_indexed":102.29,"region_label":"United States"},{"year":2017,"sector_label":"Advanced Manufacturing","region":"jobs_sd","jobs":86282.5,"jobs_indexed":96.55,"region_label":"San Diego"},{"year":2017,"sector_label":"Advanced Manufacturing","region":"jobs_ca","jobs":1170341.7,"jobs_indexed":103.55,"region_label":"California"},{"year":2017,"sector_label":"Advanced Manufacturing","region":"jobs_usa","jobs":11750959.4,"jobs_indexed":103.16,"region_label":"United States"},{"year":2018,"sector_label":"Advanced Manufacturing","region":"jobs_sd","jobs":89171.8,"jobs_indexed":99.78,"region_label":"San Diego"},{"year":2018,"sector_label":"Advanced Manufacturing","region":"jobs_ca","jobs":1189378.4,"jobs_indexed":105.23,"region_label":"California"},{"year":2018,"sector_label":"Advanced Manufacturing","region":"jobs_usa","jobs":11985130.7,"jobs_indexed":105.22,"region_label":"United States"},{"year":2019,"sector_label":"Advanced Manufacturing","region":"jobs_sd","jobs":91275.2,"jobs_indexed":102.13,"region_label":"San Diego"},{"year":2019,"sector_label":"Advanced Manufacturing","region":"jobs_ca","jobs":1189583.8,"jobs_indexed":105.25,"region_label":"California"},{"year":2019,"sector_label":"Advanced Manufacturing","region":"jobs_usa","jobs":12094114.6,"jobs_indexed":106.18,"region_label":"United States"},{"year":2020,"sector_label":"Advanced Manufacturing","region":"jobs_sd","jobs":89367.4,"jobs_indexed":100.0,"region_label":"San Diego"},{"year":2020,"sector_label":"Advanced Manufacturing","region":"jobs_ca","jobs":1130262.6,"jobs_indexed":100.0,"region_label":"California"},{"year":2020,"sector_label":"Advanced Manufacturing","region":"jobs_usa","jobs":11390479.8,"jobs_indexed":100.0,"region_label":"United States"},{"year":2021,"sector_label":"Advanced Manufacturing","region":"jobs_sd","jobs":88208.3,"jobs_indexed":98.7,"region_label":"San Diego"},{"year":2021,"sector_label":"Advanced Manufacturing","region":"jobs_ca","jobs":1137091.5,"jobs_indexed":100.6,"region_label":"California"},{"year":2021,"sector_label":"Advanced Manufacturing","region":"jobs_usa","jobs":11586540.8,"jobs_indexed":101.72,"region_label":"United States"},{"year":2022,"sector_label":"Advanced Manufacturing","region":"jobs_sd","jobs":89647.2,"jobs_indexed":100.31,"region_label":"San Diego"},{"year":2022,"sector_label":"Advanced Manufacturing","region":"jobs_ca","jobs":1188762.3,"jobs_indexed":105.18,"region_label":"California"},{"year":2022,"sector_label":"Advanced Manufacturing","region":"jobs_usa","jobs":12017533.1,"jobs_indexed":105.51,"region_label":"United States"},{"year":2023,"sector_label":"Advanced Manufacturing","region":"jobs_sd","jobs":88858.1,"jobs_indexed":99.43,"region_label":"San Diego"},{"year":2023,"sector_label":"Advanced Manufacturing","region":"jobs_ca","jobs":1188765.6,"jobs_indexed":105.18,"region_label":"California"},{"year":2023,"sector_label":"Advanced Manufacturing","region":"jobs_usa","jobs":12142948.6,"jobs_indexed":106.61,"region_label":"United States"},{"year":2024,"sector_label":"Advanced Manufacturing","region":"jobs_sd","jobs":87492.7,"jobs_indexed":97.9,"region_label":"San Diego"},{"year":2024,"sector_label":"Advanced Manufacturing","region":"jobs_ca","jobs":1110725.1,"jobs_indexed":98.27,"region_label":"California"},{"year":2024,"sector_label":"Advanced Manufacturing","region":"jobs_usa","jobs":12023427.9,"jobs_indexed":105.56,"region_label":"United States"},{"year":2025,"sector_label":"Advanced Manufacturing","region":"jobs_sd","jobs":87104.3,"jobs_indexed":97.47,"region_label":"San Diego"},{"year":2025,"sector_label":"Advanced Manufacturing","region":"jobs_ca","jobs":1091403.4,"jobs_indexed":96.56,"region_label":"California"},{"year":2025,"sector_label":"Advanced Manufacturing","region":"jobs_usa","jobs":11903306.8,"jobs_indexed":104.5,"region_label":"United States"}];
+    const DATA_HS = [{"year":2015,"sector_label":"Life Sciences & Biotechnology","hires_k":19.18,"separations_k":17.52},{"year":2016,"sector_label":"Life Sciences & Biotechnology","hires_k":19.59,"separations_k":18.34},{"year":2017,"sector_label":"Life Sciences & Biotechnology","hires_k":19.2,"separations_k":17.72},{"year":2018,"sector_label":"Life Sciences & Biotechnology","hires_k":20.32,"separations_k":20.37},{"year":2019,"sector_label":"Life Sciences & Biotechnology","hires_k":21.72,"separations_k":19.83},{"year":2020,"sector_label":"Life Sciences & Biotechnology","hires_k":21.24,"separations_k":17.41},{"year":2021,"sector_label":"Life Sciences & Biotechnology","hires_k":29.6,"separations_k":23.31},{"year":2022,"sector_label":"Life Sciences & Biotechnology","hires_k":28.05,"separations_k":25.63},{"year":2023,"sector_label":"Life Sciences & Biotechnology","hires_k":20.31,"separations_k":25.47},{"year":2024,"sector_label":"Life Sciences & Biotechnology","hires_k":17.85,"separations_k":20.78},{"year":2025,"sector_label":"Life Sciences & Biotechnology","hires_k":17.19,"separations_k":19.89},{"year":2015,"sector_label":"Energy, Construction & Utilities","hires_k":78.87,"separations_k":72.28},{"year":2016,"sector_label":"Energy, Construction & Utilities","hires_k":82.73,"separations_k":78.37},{"year":2017,"sector_label":"Energy, Construction & Utilities","hires_k":82.94,"separations_k":77.22},{"year":2018,"sector_label":"Energy, Construction & Utilities","hires_k":86.92,"separations_k":85.42},{"year":2019,"sector_label":"Energy, Construction & Utilities","hires_k":83.17,"separations_k":80.19},{"year":2020,"sector_label":"Energy, Construction & Utilities","hires_k":75.22,"separations_k":76.1},{"year":2021,"sector_label":"Energy, Construction & Utilities","hires_k":78.59,"separations_k":74.13},{"year":2022,"sector_label":"Energy, Construction & Utilities","hires_k":79.43,"separations_k":78.05},{"year":2023,"sector_label":"Energy, Construction & Utilities","hires_k":79.3,"separations_k":76.14},{"year":2024,"sector_label":"Energy, Construction & Utilities","hires_k":72.84,"separations_k":74.1},{"year":2025,"sector_label":"Energy, Construction & Utilities","hires_k":71.31,"separations_k":72.23},{"year":2015,"sector_label":"Education & Human Development","hires_k":41.08,"separations_k":39.34},{"year":2016,"sector_label":"Education & Human Development","hires_k":41.71,"separations_k":39.5},{"year":2017,"sector_label":"Education & Human Development","hires_k":41.62,"separations_k":39.36},{"year":2018,"sector_label":"Education & Human Development","hires_k":43.42,"separations_k":41.99},{"year":2019,"sector_label":"Education & Human Development","hires_k":47.85,"separations_k":44.33},{"year":2020,"sector_label":"Education & Human Development","hires_k":40.49,"separations_k":48.09},{"year":2021,"sector_label":"Education & Human Development","hires_k":46.79,"separations_k":39.91},{"year":2022,"sector_label":"Education & Human Development","hires_k":53.98,"separations_k":50.49},{"year":2023,"sector_label":"Education & Human Development","hires_k":53.42,"separations_k":46.21},{"year":2024,"sector_label":"Education & Human Development","hires_k":55.55,"separations_k":50.97},{"year":2025,"sector_label":"Education & Human Development","hires_k":57.92,"separations_k":52.11},{"year":2015,"sector_label":"Public Administration","hires_k":78.83,"separations_k":71.75},{"year":2016,"sector_label":"Public Administration","hires_k":79.79,"separations_k":73.82},{"year":2017,"sector_label":"Public Administration","hires_k":77.43,"separations_k":76.33},{"year":2018,"sector_label":"Public Administration","hires_k":80.55,"separations_k":78.83},{"year":2019,"sector_label":"Public Administration","hires_k":80.02,"separations_k":77.14},{"year":2020,"sector_label":"Public Administration","hires_k":55.43,"separations_k":65.45},{"year":2021,"sector_label":"Public Administration","hires_k":77.58,"separations_k":68.11},{"year":2022,"sector_label":"Public Administration","hires_k":84.43,"separations_k":77.78},{"year":2023,"sector_label":"Public Administration","hires_k":81.44,"separations_k":70.44},{"year":2024,"sector_label":"Public Administration","hires_k":79.35,"separations_k":72.13},{"year":2025,"sector_label":"Public Administration","hires_k":77.76,"separations_k":72.43},{"year":2015,"sector_label":"Healthcare","hires_k":58.51,"separations_k":52.62},{"year":2016,"sector_label":"Healthcare","hires_k":58.39,"separations_k":54.7},{"year":2017,"sector_label":"Healthcare","hires_k":60.8,"separations_k":57.32},{"year":2018,"sector_label":"Healthcare","hires_k":65.95,"separations_k":61.58},{"year":2019,"sector_label":"Healthcare","hires_k":66.82,"separations_k":62.2},{"year":2020,"sector_label":"Healthcare","hires_k":64.71,"separations_k":65.05},{"year":2021,"sector_label":"Healthcare","hires_k":74.27,"separations_k":71.61},{"year":2022,"sector_label":"Healthcare","hires_k":77.77,"separations_k":74.26},{"year":2023,"sector_label":"Healthcare","hires_k":83.05,"separations_k":75.21},{"year":2024,"sector_label":"Healthcare","hires_k":79.58,"separations_k":73.27},{"year":2025,"sector_label":"Healthcare","hires_k":80.54,"separations_k":74.32},{"year":2015,"sector_label":"Hospitality & Tourism","hires_k":166.53,"separations_k":160.12},{"year":2016,"sector_label":"Hospitality & Tourism","hires_k":173.57,"separations_k":169.34},{"year":2017,"sector_label":"Hospitality & Tourism","hires_k":175.83,"separations_k":172.93},{"year":2018,"sector_label":"Hospitality & Tourism","hires_k":183.0,"separations_k":177.18},{"year":2019,"sector_label":"Hospitality & Tourism","hires_k":179.98,"separations_k":180.47},{"year":2020,"sector_label":"Hospitality & Tourism","hires_k":134.7,"separations_k":195.55},{"year":2021,"sector_label":"Hospitality & Tourism","hires_k":211.28,"separations_k":166.37},{"year":2022,"sector_label":"Hospitality & Tourism","hires_k":205.33,"separations_k":191.41},{"year":2023,"sector_label":"Hospitality & Tourism","hires_k":179.37,"separations_k":174.1},{"year":2024,"sector_label":"Hospitality & Tourism","hires_k":156.93,"separations_k":156.52},{"year":2025,"sector_label":"Hospitality & Tourism","hires_k":153.3,"separations_k":153.36},{"year":2015,"sector_label":"ICT & Digital Media","hires_k":19.97,"separations_k":19.47},{"year":2016,"sector_label":"ICT & Digital Media","hires_k":19.01,"separations_k":18.77},{"year":2017,"sector_label":"ICT & Digital Media","hires_k":20.67,"separations_k":19.63},{"year":2018,"sector_label":"ICT & Digital Media","hires_k":22.73,"separations_k":21.35},{"year":2019,"sector_label":"ICT & Digital Media","hires_k":22.94,"separations_k":21.8},{"year":2020,"sector_label":"ICT & Digital Media","hires_k":17.81,"separations_k":20.13},{"year":2021,"sector_label":"ICT & Digital Media","hires_k":24.63,"separations_k":22.78},{"year":2022,"sector_label":"ICT & Digital Media","hires_k":22.33,"separations_k":22.8},{"year":2023,"sector_label":"ICT & Digital Media","hires_k":17.58,"separations_k":19.35},{"year":2024,"sector_label":"ICT & Digital Media","hires_k":15.96,"separations_k":17.83},{"year":2025,"sector_label":"ICT & Digital Media","hires_k":15.28,"separations_k":16.8},{"year":2015,"sector_label":"Advanced Manufacturing","hires_k":29.35,"separations_k":28.29},{"year":2016,"sector_label":"Advanced Manufacturing","hires_k":28.63,"separations_k":28.94},{"year":2017,"sector_label":"Advanced Manufacturing","hires_k":30.28,"separations_k":29.31},{"year":2018,"sector_label":"Advanced Manufacturing","hires_k":33.72,"separations_k":31.69},{"year":2019,"sector_label":"Advanced Manufacturing","hires_k":32.58,"separations_k":31.08},{"year":2020,"sector_label":"Advanced Manufacturing","hires_k":29.51,"separations_k":32.92},{"year":2021,"sector_label":"Advanced Manufacturing","hires_k":35.37,"separations_k":32.83},{"year":2022,"sector_label":"Advanced Manufacturing","hires_k":34.64,"separations_k":35.15},{"year":2023,"sector_label":"Advanced Manufacturing","hires_k":29.56,"separations_k":31.64},{"year":2024,"sector_label":"Advanced Manufacturing","hires_k":25.92,"separations_k":27.95},{"year":2025,"sector_label":"Advanced Manufacturing","hires_k":25.2,"separations_k":27.45}];
+    const DATA_DEMO = [{"priority_sector":"Advanced Manufacturing","group":"Youth","change":0,"label":"6%-6%"},{"priority_sector":"Advanced Manufacturing","group":"Female","change":2,"label":"28%-30%"},{"priority_sector":"Advanced Manufacturing","group":"Diversity","change":6,"label":"56%-62%"},{"priority_sector":"Education & Human Development","group":"Youth","change":1,"label":"8%-9%"},{"priority_sector":"Education & Human Development","group":"Female","change":0,"label":"70%-70%"},{"priority_sector":"Education & Human Development","group":"Diversity","change":7,"label":"55%-62%"},{"priority_sector":"Energy, Construction & Utilities","group":"Youth","change":1,"label":"6%-7%"},{"priority_sector":"Energy, Construction & Utilities","group":"Female","change":3,"label":"20%-23%"},{"priority_sector":"Energy, Construction & Utilities","group":"Diversity","change":8,"label":"48%-56%"},{"priority_sector":"Healthcare","group":"Youth","change":1,"label":"7%-8%"},{"priority_sector":"Healthcare","group":"Female","change":-2,"label":"73%-71%"},{"priority_sector":"Healthcare","group":"Diversity","change":5,"label":"59%-64%"},{"priority_sector":"Hospitality & Tourism","group":"Youth","change":-3,"label":"23%-20%"},{"priority_sector":"Hospitality & Tourism","group":"Female","change":1,"label":"49%-50%"},{"priority_sector":"Hospitality & Tourism","group":"Diversity","change":2,"label":"58%-60%"},{"priority_sector":"ICT & Digital Media","group":"Youth","change":-2,"label":"6%-4%"},{"priority_sector":"ICT & Digital Media","group":"Female","change":1,"label":"32%-34%"},{"priority_sector":"ICT & Digital Media","group":"Diversity","change":7,"label":"43%-50%"},{"priority_sector":"Life Sciences & Biotechnology","group":"Youth","change":-1,"label":"5%-4%"},{"priority_sector":"Life Sciences & Biotechnology","group":"Female","change":2,"label":"41%-43%"},{"priority_sector":"Life Sciences & Biotechnology","group":"Diversity","change":6,"label":"51%-57%"},{"priority_sector":"Public Administration","group":"Youth","change":1,"label":"7%-8%"},{"priority_sector":"Public Administration","group":"Female","change":0,"label":"57%-57%"},{"priority_sector":"Public Administration","group":"Diversity","change":10,"label":"54%-64%"}];
+    const DATA_TOP = [{"Priority Sector":"Advanced Manufacturing","var":"top5ind","label":"Bare Printed Circuit Board Manufacturing","y2024":514,"growth":241.0},{"Priority Sector":"Advanced Manufacturing","var":"top5ind","label":"Industrial Control Equipment Manufacturing","y2024":778,"growth":130.0},{"Priority Sector":"Advanced Manufacturing","var":"top5ind","label":"Turbine Generator Set Units Manufacturing","y2024":2886,"growth":261.0},{"Priority Sector":"Advanced Manufacturing","var":"top5ind","label":"Measuring and Controlling Device Manufacturing","y2024":3083,"growth":1463.0},{"Priority Sector":"Advanced Manufacturing","var":"top5ind","label":"Ship Building and Repairing","y2024":6524,"growth":72.0},{"Priority Sector":"Advanced Manufacturing","var":"top5occ","label":"System Assemblers","y2024":535,"growth":99.0},{"Priority Sector":"Advanced Manufacturing","var":"top5occ","label":"Logisticians","y2024":768,"growth":114.0},{"Priority Sector":"Advanced Manufacturing","var":"top5occ","label":"Industrial Machinery Mechanics","y2024":997,"growth":174.0},{"Priority Sector":"Advanced Manufacturing","var":"top5occ","label":"Industrial Engineers","y2024":1648,"growth":215.0},{"Priority Sector":"Advanced Manufacturing","var":"top5occ","label":"Inspectors, Testers, Sorters","y2024":2674,"growth":100.0},{"Priority Sector":"Advanced Manufacturing","var":"top5jpt","label":"Software Engineers","y2024":187,"growth":NaN},{"Priority Sector":"Advanced Manufacturing","var":"top5jpt","label":"Principal Engineers","y2024":146,"growth":NaN},{"Priority Sector":"Advanced Manufacturing","var":"top5jpt","label":"Customer Service Representatives","y2024":115,"growth":NaN},{"Priority Sector":"Advanced Manufacturing","var":"top5jpt","label":"Field Service Technicians","y2024":103,"growth":NaN},{"Priority Sector":"Advanced Manufacturing","var":"top5jpt","label":"Principal Systems Engineers","y2024":100,"growth":NaN},{"Priority Sector":"Advanced Manufacturing","var":"top5jpf","label":"Apple","y2024":2287,"growth":NaN},{"Priority Sector":"Advanced Manufacturing","var":"top5jpf","label":"Qualcomm","y2024":2200,"growth":NaN},{"Priority Sector":"Advanced Manufacturing","var":"top5jpf","label":"Northrop Grumman","y2024":1302,"growth":NaN},{"Priority Sector":"Advanced Manufacturing","var":"top5jpf","label":"General Dynamics","y2024":534,"growth":NaN},{"Priority Sector":"Advanced Manufacturing","var":"top5jpf","label":"BAE Systems","y2024":347,"growth":NaN},{"Priority Sector":"Advanced Manufacturing","var":"top5jps","label":"Computer Science","y2024":3179,"growth":NaN},{"Priority Sector":"Advanced Manufacturing","var":"top5jps","label":"Python","y2024":2906,"growth":NaN},{"Priority Sector":"Advanced Manufacturing","var":"top5jps","label":"Debugging","y2024":2277,"growth":NaN},{"Priority Sector":"Advanced Manufacturing","var":"top5jps","label":"Software Engineering","y2024":2009,"growth":NaN},{"Priority Sector":"Advanced Manufacturing","var":"top5jps","label":"C++","y2024":2006,"growth":NaN},{"Priority Sector":"Education & Human Development","var":"top5ind","label":"Fine Arts Schools","y2024":1765,"growth":143.0},{"Priority Sector":"Education & Human Development","var":"top5ind","label":"Sport and Recreation Instruction","y2024":2608,"growth":127.0},{"Priority Sector":"Education & Human Development","var":"top5ind","label":"Child and Youth Services","y2024":3053,"growth":200.0},{"Priority Sector":"Education & Human Development","var":"top5ind","label":"Vocational Rehabilitation Services","y2024":3339,"growth":527.0},{"Priority Sector":"Education & Human Development","var":"top5ind","label":"Services for the Elderly and Persons with Disabilities","y2024":42108,"growth":5197.0},{"Priority Sector":"Education & Human Development","var":"top5occ","label":"Rehabilitation Counselors","y2024":599,"growth":100.0},{"Priority Sector":"Education & Human Development","var":"top5occ","label":"Mental Health Counselors","y2024":1112,"growth":190.0},{"Priority Sector":"Education & Human Development","var":"top5occ","label":"Social and Community Service Managers","y2024":1207,"growth":101.0},{"Priority Sector":"Education & Human Development","var":"top5occ","label":"Preschool Teachers","y2024":3328,"growth":318.0},{"Priority Sector":"Education & Human Development","var":"top5occ","label":"Self-Enrichment Teachers","y2024":3751,"growth":261.0},{"Priority Sector":"Education & Human Development","var":"top5jpt","label":"Preschool Teachers","y2024":219,"growth":NaN},{"Priority Sector":"Education & Human Development","var":"top5jpt","label":"Behavior Technicians","y2024":157,"growth":NaN},{"Priority Sector":"Education & Human Development","var":"top5jpt","label":"Teachers","y2024":138,"growth":NaN},{"Priority Sector":"Education & Human Development","var":"top5jpt","label":"Registered Behavior Technicians","y2024":115,"growth":NaN},{"Priority Sector":"Education & Human Development","var":"top5jpt","label":"Special Education Teachers","y2024":102,"growth":NaN},{"Priority Sector":"Education & Human Development","var":"top5jpf","label":"University of California","y2024":4050,"growth":NaN},{"Priority Sector":"Education & Human Development","var":"top5jpf","label":"YMCA","y2024":940,"growth":NaN},{"Priority Sector":"Education & Human Development","var":"top5jpf","label":"San Diego State University","y2024":652,"growth":NaN},{"Priority Sector":"Education & Human Development","var":"top5jpf","label":"Grossmont-Cuyamaca Community College District","y2024":451,"growth":NaN},{"Priority Sector":"Education & Human Development","var":"top5jpf","label":"San Diego Community College District-District Office","y2024":433,"growth":NaN},{"Priority Sector":"Education & Human Development","var":"top5jps","label":"Life support","y2024":1817,"growth":NaN},{"Priority Sector":"Education & Human Development","var":"top5jps","label":"Judicial opinion","y2024":1231,"growth":NaN},{"Priority Sector":"Education & Human Development","var":"top5jps","label":"Lesson planning","y2024":1208,"growth":NaN},{"Priority Sector":"Education & Human Development","var":"top5jps","label":"Child development","y2024":1185,"growth":NaN},{"Priority Sector":"Education & Human Development","var":"top5jps","label":"Nursing","y2024":1144,"growth":NaN},{"Priority Sector":"Energy, Construction & Utilities","var":"top5ind","label":"Specialty Trade Contractors","y2024":4320,"growth":635.0},{"Priority Sector":"Energy, Construction & Utilities","var":"top5ind","label":"Drywall and Insulation Contractors","y2024":5236,"growth":240.0},{"Priority Sector":"Energy, Construction & Utilities","var":"top5ind","label":"Residential Remodelers","y2024":7333,"growth":17.0},{"Priority Sector":"Energy, Construction & Utilities","var":"top5ind","label":"Electrical Contractors","y2024":12842,"growth":146.0},{"Priority Sector":"Energy, Construction & Utilities","var":"top5ind","label":"Engineering Services","y2024":19806,"growth":125.0},{"Priority Sector":"Energy, Construction & Utilities","var":"top5occ","label":"Sales Representatives of Services","y2024":1806,"growth":160.0},{"Priority Sector":"Energy, Construction & Utilities","var":"top5occ","label":"Heating, Air Conditioning Mechanics and Installers","y2024":2444,"growth":124.0},{"Priority Sector":"Energy, Construction & Utilities","var":"top5occ","label":"Construction Managers","y2024":3080,"growth":114.0},{"Priority Sector":"Energy, Construction & Utilities","var":"top5occ","label":"Electricians","y2024":6462,"growth":261.0},{"Priority Sector":"Energy, Construction & Utilities","var":"top5occ","label":"Construction Laborers","y2024":6923,"growth":537.0},{"Priority Sector":"Energy, Construction & Utilities","var":"top5jpt","label":"Caregivers","y2024":1047,"growth":NaN},{"Priority Sector":"Energy, Construction & Utilities","var":"top5jpt","label":"Resident Nurses","y2024":663,"growth":NaN},{"Priority Sector":"Energy, Construction & Utilities","var":"top5jpt","label":"Medical Assistants","y2024":502,"growth":NaN},{"Priority Sector":"Energy, Construction & Utilities","var":"top5jpt","label":"Licensed Vocational Nurses","y2024":479,"growth":NaN},{"Priority Sector":"Energy, Construction & Utilities","var":"top5jpt","label":"Physical Therapists","y2024":450,"growth":NaN},{"Priority Sector":"Energy, Construction & Utilities","var":"top5jpf","label":"Scripps Health","y2024":2352,"growth":NaN},{"Priority Sector":"Energy, Construction & Utilities","var":"top5jpf","label":"Sharp Healthcare","y2024":2138,"growth":NaN},{"Priority Sector":"Energy, Construction & Utilities","var":"top5jpf","label":"Kaiser Permanente","y2024":1317,"growth":NaN},{"Priority Sector":"Energy, Construction & Utilities","var":"top5jpf","label":"Rady Children's Hospital","y2024":1291,"growth":NaN},{"Priority Sector":"Energy, Construction & Utilities","var":"top5jpf","label":"Family Health Centers of San Diego","y2024":1105,"growth":NaN},{"Priority Sector":"Energy, Construction & Utilities","var":"top5jps","label":"Nursing","y2024":8051,"growth":NaN},{"Priority Sector":"Energy, Construction & Utilities","var":"top5jps","label":"Medical records","y2024":4983,"growth":NaN},{"Priority Sector":"Energy, Construction & Utilities","var":"top5jps","label":"Caregiving","y2024":3449,"growth":NaN},{"Priority Sector":"Energy, Construction & Utilities","var":"top5jps","label":"Home health care","y2024":3436,"growth":NaN},{"Priority Sector":"Energy, Construction & Utilities","var":"top5jps","label":"Treatment planning","y2024":3184,"growth":NaN},{"Priority Sector":"Healthcare","var":"top5ind","label":"Offices of Mental Health Practitioners","y2024":5962,"growth":1389.0},{"Priority Sector":"Healthcare","var":"top5ind","label":"All Other Outpatient Care Centers","y2024":6773,"growth":896.0},{"Priority Sector":"Healthcare","var":"top5ind","label":"HMO Medical Centers","y2024":7434,"growth":953.0},{"Priority Sector":"Healthcare","var":"top5ind","label":"Home Health Care Services","y2024":9329,"growth":819.0},{"Priority Sector":"Healthcare","var":"top5ind","label":"General Medical and Surgical Hospitals","y2024":21518,"growth":3240.0},{"Priority Sector":"Healthcare","var":"top5occ","label":"Physicians","y2024":2136,"growth":772.0},{"Priority Sector":"Healthcare","var":"top5occ","label":"Marriage and Family Therapists","y2024":3136,"growth":455.0},{"Priority Sector":"Healthcare","var":"top5occ","label":"Mental Health Counselors","y2024":3375,"growth":795.0},{"Priority Sector":"Healthcare","var":"top5occ","label":"Medical Adminstrative Assistants","y2024":8738,"growth":898.0},{"Priority Sector":"Healthcare","var":"top5occ","label":"Registered Nurses","y2024":18018,"growth":1021.0},{"Priority Sector":"Healthcare","var":"top5jpt","label":"Caregivers","y2024":1047,"growth":NaN},{"Priority Sector":"Healthcare","var":"top5jpt","label":"Resident Nurses","y2024":663,"growth":NaN},{"Priority Sector":"Healthcare","var":"top5jpt","label":"Medical Assistants","y2024":502,"growth":NaN},{"Priority Sector":"Healthcare","var":"top5jpt","label":"Licensed Vocational Nurses","y2024":479,"growth":NaN},{"Priority Sector":"Healthcare","var":"top5jpt","label":"Physical Therapists","y2024":450,"growth":NaN},{"Priority Sector":"Healthcare","var":"top5jpf","label":"Scripps Health","y2024":2352,"growth":NaN},{"Priority Sector":"Healthcare","var":"top5jpf","label":"Sharp Healthcare","y2024":2138,"growth":NaN},{"Priority Sector":"Healthcare","var":"top5jpf","label":"Kaiser Permanente","y2024":1317,"growth":NaN},{"Priority Sector":"Healthcare","var":"top5jpf","label":"Rady Children's Hospital","y2024":1291,"growth":NaN},{"Priority Sector":"Healthcare","var":"top5jpf","label":"Family Health Centers of San Diego","y2024":1105,"growth":NaN},{"Priority Sector":"Healthcare","var":"top5jps","label":"Nursing","y2024":8051,"growth":NaN},{"Priority Sector":"Healthcare","var":"top5jps","label":"Medical records","y2024":4983,"growth":NaN},{"Priority Sector":"Healthcare","var":"top5jps","label":"Caregiving","y2024":3449,"growth":NaN},{"Priority Sector":"Healthcare","var":"top5jps","label":"Home health care","y2024":3436,"growth":NaN},{"Priority Sector":"Healthcare","var":"top5jps","label":"Treatment planning","y2024":3184,"growth":NaN},{"Priority Sector":"Hospitality & Tourism","var":"top5ind","label":"Amusement and Recreation Industries","y2024":2796,"growth":85.0},{"Priority Sector":"Hospitality & Tourism","var":"top5ind","label":"Food Service Contractors","y2024":5565,"growth":90.0},{"Priority Sector":"Hospitality & Tourism","var":"top5ind","label":"Fitness and Recreational Sports Centers","y2024":8516,"growth":559.0},{"Priority Sector":"Hospitality & Tourism","var":"top5ind","label":"Snack and Nonalcoholic Beverage Bars","y2024":13688,"growth":434.0},{"Priority Sector":"Hospitality & Tourism","var":"top5ind","label":"Hotels and Motels","y2024":29246,"growth":889.0},{"Priority Sector":"Hospitality & Tourism","var":"top5occ","label":"Chefs and Head Cooks","y2024":2585,"growth":646.0},{"Priority Sector":"Hospitality & Tourism","var":"top5occ","label":"Food Preparation Workers","y2024":5217,"growth":354.0},{"Priority Sector":"Hospitality & Tourism","var":"top5occ","label":"Dishwashers","y2024":6472,"growth":363.0},{"Priority Sector":"Hospitality & Tourism","var":"top5occ","label":"Dining Room Attendants","y2024":7787,"growth":446.0},{"Priority Sector":"Hospitality & Tourism","var":"top5occ","label":"Fast Food and Counter Workers","y2024":36510,"growth":1115.0},{"Priority Sector":"Hospitality & Tourism","var":"top5jpt","label":"Baristas","y2024":902,"growth":NaN},{"Priority Sector":"Hospitality & Tourism","var":"top5jpt","label":"Shift Supervisors","y2024":796,"growth":NaN},{"Priority Sector":"Hospitality & Tourism","var":"top5jpt","label":"Dishwashers","y2024":471,"growth":NaN},{"Priority Sector":"Hospitality & Tourism","var":"top5jpt","label":"Assistant Managers","y2024":456,"growth":NaN},{"Priority Sector":"Hospitality & Tourism","var":"top5jpt","label":"Servers","y2024":398,"growth":NaN},{"Priority Sector":"Hospitality & Tourism","var":"top5jpf","label":"Starbucks","y2024":1522,"growth":NaN},{"Priority Sector":"Hospitality & Tourism","var":"top5jpf","label":"Marriot International","y2024":1244,"growth":NaN},{"Priority Sector":"Hospitality & Tourism","var":"top5jpf","label":"Hyatt","y2024":1012,"growth":NaN},{"Priority Sector":"Hospitality & Tourism","var":"top5jpf","label":"Hilton","y2024":1012,"growth":NaN},{"Priority Sector":"Hospitality & Tourism","var":"top5jpf","label":"Domino's Pizza","y2024":817,"growth":NaN},{"Priority Sector":"Hospitality & Tourism","var":"top5jps","label":"Restaurant operation","y2024":6315,"growth":NaN},{"Priority Sector":"Hospitality & Tourism","var":"top5jps","label":"Cash handling","y2024":3395,"growth":NaN},{"Priority Sector":"Hospitality & Tourism","var":"top5jps","label":"Sanitation","y2024":3370,"growth":NaN},{"Priority Sector":"Hospitality & Tourism","var":"top5jps","label":"Food safety and sanitation","y2024":3215,"growth":NaN},{"Priority Sector":"Hospitality & Tourism","var":"top5jps","label":"Housekeeping","y2024":2436,"growth":NaN},{"Priority Sector":"ICT & Digital Media","var":"top5ind","label":"Music Publishers","y2024":29,"growth":0.0},{"Priority Sector":"ICT & Digital Media","var":"top5ind","label":"Book Publishers","y2024":328,"growth":41.0},{"Priority Sector":"ICT & Digital Media","var":"top5ind","label":"Telecommunications Resellers","y2024":331,"growth":16.0},{"Priority Sector":"ICT & Digital Media","var":"top5ind","label":"Other Computer Related Services","y2024":619,"growth":40.0},{"Priority Sector":"ICT & Digital Media","var":"top5ind","label":"Computer Facilities Management Services","y2024":1844,"growth":186.0},{"Priority Sector":"ICT & Digital Media","var":"top5occ","label":"Industiral Engineers","y2024":116,"growth":12.0},{"Priority Sector":"ICT & Digital Media","var":"top5occ","label":"Computer and Information Research Scientists","y2024":183,"growth":33.0},{"Priority Sector":"ICT & Digital Media","var":"top5occ","label":"Computer Network Support Specialists","y2024":302,"growth":42.0},{"Priority Sector":"ICT & Digital Media","var":"top5occ","label":"Data Scientists","y2024":412,"growth":19.0},{"Priority Sector":"ICT & Digital Media","var":"top5occ","label":"Computer Systems Analysts","y2024":1454,"growth":199.0},{"Priority Sector":"ICT & Digital Media","var":"top5jpt","label":"Cybersecurity Engineers","y2024":368,"growth":NaN},{"Priority Sector":"ICT & Digital Media","var":"top5jpt","label":"Software Engineers","y2024":210,"growth":NaN},{"Priority Sector":"ICT & Digital Media","var":"top5jpt","label":"Quickbooks Consultants","y2024":187,"growth":NaN},{"Priority Sector":"ICT & Digital Media","var":"top5jpt","label":"Systems Engineers","y2024":108,"growth":NaN},{"Priority Sector":"ICT & Digital Media","var":"top5jpt","label":"Tax Experts","y2024":105,"growth":NaN},{"Priority Sector":"ICT & Digital Media","var":"top5jpf","label":"Qualcomm","y2024":2200,"growth":NaN},{"Priority Sector":"ICT & Digital Media","var":"top5jpf","label":"Intuit","y2024":1488,"growth":NaN},{"Priority Sector":"ICT & Digital Media","var":"top5jpf","label":"Leidos","y2024":869,"growth":NaN},{"Priority Sector":"ICT & Digital Media","var":"top5jpf","label":"Viasat","y2024":703,"growth":NaN},{"Priority Sector":"ICT & Digital Media","var":"top5jpf","label":"Accenture","y2024":685,"growth":NaN},{"Priority Sector":"ICT & Digital Media","var":"top5jps","label":"Computer science","y2024":2543,"growth":NaN},{"Priority Sector":"ICT & Digital Media","var":"top5jps","label":"Automation","y2024":1790,"growth":NaN},{"Priority Sector":"ICT & Digital Media","var":"top5jps","label":"Python","y2024":1783,"growth":NaN},{"Priority Sector":"ICT & Digital Media","var":"top5jps","label":"Marketing","y2024":1765,"growth":NaN},{"Priority Sector":"ICT & Digital Media","var":"top5jps","label":"Project management","y2024":1673,"growth":NaN},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5ind","label":"Ophtalmic Goods Merchant Wholesalers","y2024":375,"growth":11.0},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5ind","label":"R&D in Social Sciences and Humanities","y2024":402,"growth":2.0},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5ind","label":"Medicinal and Botanical Manufacturing","y2024":971,"growth":120.0},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5ind","label":"In-Vitro Diagnostic Substance Manufacturing","y2024":3416,"growth":147.0},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5ind","label":"R&D in Biotechnology","y2024":19838,"growth":226.0},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5occ","label":"Engineers","y2024":681,"growth":98.0},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5occ","label":"Compliance Officers","y2024":755,"growth":107.0},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5occ","label":"Industrial Engineers","y2024":1024,"growth":176.0},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5occ","label":"Natural Sciences Managers","y2024":1848,"growth":115.0},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5occ","label":"Medical Scientists","y2024":3111,"growth":241.0},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5jpt","label":"Pharmacy Technicians","y2024":209,"growth":NaN},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5jpt","label":"Sales Associates","y2024":127,"growth":NaN},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5jpt","label":"Store Associates","y2024":120,"growth":NaN},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5jpt","label":"Scientists","y2024":93,"growth":NaN},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5jpt","label":"Research Associates","y2024":90,"growth":NaN},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5jpf","label":"General Atomics","y2024":2200,"growth":NaN},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5jpf","label":"CVS Health","y2024":1488,"growth":NaN},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5jpf","label":"BD","y2024":869,"growth":NaN},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5jpf","label":"Illumina","y2024":703,"growth":NaN},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5jpf","label":"Dexcom","y2024":685,"growth":NaN},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5jps","label":"Project management","y2024":2404,"growth":NaN},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5jps","label":"Pharmaceuticals","y2024":2332,"growth":NaN},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5jps","label":"Marketing","y2024":1893,"growth":NaN},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5jps","label":"Workflow management","y2024":1828,"growth":NaN},{"Priority Sector":"Life Sciences & Biotechnology","var":"top5jps","label":"New product development","y2024":1694,"growth":NaN},{"Priority Sector":"Public Administration","var":"top5ind","label":"Local Government Education Support Services","y2024":499,"growth":0.0},{"Priority Sector":"Public Administration","var":"top5ind","label":"State Hospitals","y2024":11160,"growth":375.0},{"Priority Sector":"Public Administration","var":"top5ind","label":"State Government Colleges, Universities, etc.","y2024":29976,"growth":617.0},{"Priority Sector":"Public Administration","var":"top5ind","label":"Local Government Offices","y2024":63163,"growth":520.0},{"Priority Sector":"Public Administration","var":"top5ind","label":"Local Government Elementary Schools","y2024":68855,"growth":618.0},{"Priority Sector":"Public Administration","var":"top5occ","label":"Special Education Teachers","y2024":1506,"growth":289.0},{"Priority Sector":"Public Administration","var":"top5occ","label":"Management Analysts","y2024":2364,"growth":362.0},{"Priority Sector":"Public Administration","var":"top5occ","label":"Firefighters","y2024":2619,"growth":202.0},{"Priority Sector":"Public Administration","var":"top5occ","label":"Office Clerks","y2024":6683,"growth":328.0},{"Priority Sector":"Public Administration","var":"top5occ","label":"Teaching Assistants","y2024":9769,"growth":690.0},{"Priority Sector":"Public Administration","var":"top5jpt","label":"Border Patrol Agents","y2024":450,"growth":NaN},{"Priority Sector":"Public Administration","var":"top5jpt","label":"Air Interdiction Agents","y2024":117,"growth":NaN},{"Priority Sector":"Public Administration","var":"top5jpt","label":"Customs and Border Protection Officers","y2024":105,"growth":NaN},{"Priority Sector":"Public Administration","var":"top5jpt","label":"Custodians","y2024":97,"growth":NaN},{"Priority Sector":"Public Administration","var":"top5jpt","label":"Adjunct College Instructors","y2024":96,"growth":NaN},{"Priority Sector":"Public Administration","var":"top5jpf","label":"US Department of Homeland Security","y2024":720,"growth":NaN},{"Priority Sector":"Public Administration","var":"top5jpf","label":"County of San Diego","y2024":590,"growth":NaN},{"Priority Sector":"Public Administration","var":"top5jpf","label":"State of California","y2024":526,"growth":NaN},{"Priority Sector":"Public Administration","var":"top5jpf","label":"Community College District Office","y2024":433,"growth":NaN},{"Priority Sector":"Public Administration","var":"top5jpf","label":"US Department of Defense","y2024":426,"growth":NaN},{"Priority Sector":"Public Administration","var":"top5jps","label":"Office equipment","y2024":1759,"growth":NaN},{"Priority Sector":"Public Administration","var":"top5jps","label":"Billing","y2024":1557,"growth":NaN},{"Priority Sector":"Public Administration","var":"top5jps","label":"Talent management","y2024":1518,"growth":NaN},{"Priority Sector":"Public Administration","var":"top5jps","label":"Auditing","y2024":1442,"growth":NaN},{"Priority Sector":"Public Administration","var":"top5jps","label":"Accounting","y2024":1253,"growth":NaN}];
+    const DATA_JPT = [{"Date":"Jan-15","jpi_all":100.0,"jpi_man":100.0,"jpi_edu":100.0,"jpi_ecu":100.0,"jpi_health":100.0,"jpi_tourism":100.0,"jpi_ict":100.0,"jpi_biotech":100.0,"jpi_public":100.0},{"Date":"Feb-15","jpi_all":96.6,"jpi_man":108.5,"jpi_edu":113.5,"jpi_ecu":110.4,"jpi_health":78.1,"jpi_tourism":86.4,"jpi_ict":141.1,"jpi_biotech":127.9,"jpi_public":78.2},{"Date":"Mar-15","jpi_all":113.9,"jpi_man":99.9,"jpi_edu":128.9,"jpi_ecu":113.5,"jpi_health":61.8,"jpi_tourism":114.3,"jpi_ict":182.7,"jpi_biotech":112.6,"jpi_public":69.9},{"Date":"Apr-15","jpi_all":125.1,"jpi_man":124.3,"jpi_edu":158.7,"jpi_ecu":128.5,"jpi_health":93.3,"jpi_tourism":119.8,"jpi_ict":152.0,"jpi_biotech":150.8,"jpi_public":102.2},{"Date":"May-15","jpi_all":131.7,"jpi_man":116.7,"jpi_edu":165.0,"jpi_ecu":121.5,"jpi_health":108.2,"jpi_tourism":127.2,"jpi_ict":170.0,"jpi_biotech":139.0,"jpi_public":106.6},{"Date":"Jun-15","jpi_all":130.9,"jpi_man":110.5,"jpi_edu":136.1,"jpi_ecu":119.6,"jpi_health":82.7,"jpi_tourism":120.4,"jpi_ict":160.1,"jpi_biotech":144.2,"jpi_public":80.3},{"Date":"Jul-15","jpi_all":143.6,"jpi_man":130.6,"jpi_edu":169.5,"jpi_ecu":158.9,"jpi_health":104.4,"jpi_tourism":112.1,"jpi_ict":173.3,"jpi_biotech":158.4,"jpi_public":113.0},{"Date":"Aug-15","jpi_all":129.0,"jpi_man":117.4,"jpi_edu":159.9,"jpi_ecu":146.3,"jpi_health":84.1,"jpi_tourism":102.6,"jpi_ict":167.9,"jpi_biotech":142.8,"jpi_public":100.8},{"Date":"Sep-15","jpi_all":167.0,"jpi_man":118.1,"jpi_edu":149.3,"jpi_ecu":161.1,"jpi_health":98.1,"jpi_tourism":164.5,"jpi_ict":170.8,"jpi_biotech":151.3,"jpi_public":100.0},{"Date":"Oct-15","jpi_all":174.3,"jpi_man":113.2,"jpi_edu":189.2,"jpi_ecu":160.7,"jpi_health":99.5,"jpi_tourism":125.1,"jpi_ict":186.4,"jpi_biotech":155.9,"jpi_public":103.1},{"Date":"Nov-15","jpi_all":132.5,"jpi_man":95.2,"jpi_edu":180.3,"jpi_ecu":117.4,"jpi_health":89.7,"jpi_tourism":127.1,"jpi_ict":127.1,"jpi_biotech":121.6,"jpi_public":92.7},{"Date":"Dec-15","jpi_all":123.1,"jpi_man":82.3,"jpi_edu":116.7,"jpi_ecu":108.3,"jpi_health":74.6,"jpi_tourism":123.7,"jpi_ict":124.1,"jpi_biotech":114.1,"jpi_public":70.1},{"Date":"Jan-16","jpi_all":148.1,"jpi_man":117.6,"jpi_edu":123.5,"jpi_ecu":133.5,"jpi_health":97.0,"jpi_tourism":162.0,"jpi_ict":154.1,"jpi_biotech":152.0,"jpi_public":80.2},{"Date":"Feb-16","jpi_all":133.0,"jpi_man":112.3,"jpi_edu":116.7,"jpi_ecu":122.2,"jpi_health":83.3,"jpi_tourism":130.0,"jpi_ict":132.2,"jpi_biotech":165.7,"jpi_public":74.4},{"Date":"Mar-16","jpi_all":131.6,"jpi_man":117.0,"jpi_edu":137.1,"jpi_ecu":148.0,"jpi_health":84.5,"jpi_tourism":122.6,"jpi_ict":113.5,"jpi_biotech":166.8,"jpi_public":84.4},{"Date":"Apr-16","jpi_all":133.0,"jpi_man":116.7,"jpi_edu":108.8,"jpi_ecu":195.2,"jpi_health":87.1,"jpi_tourism":171.6,"jpi_ict":130.5,"jpi_biotech":154.5,"jpi_public":74.5},{"Date":"May-16","jpi_all":122.2,"jpi_man":127.0,"jpi_edu":140.0,"jpi_ecu":122.0,"jpi_health":91.3,"jpi_tourism":111.3,"jpi_ict":122.5,"jpi_biotech":133.2,"jpi_public":92.9},{"Date":"Jun-16","jpi_all":151.8,"jpi_man":106.1,"jpi_edu":130.7,"jpi_ecu":131.5,"jpi_health":106.8,"jpi_tourism":124.5,"jpi_ict":126.7,"jpi_biotech":138.1,"jpi_public":95.2},{"Date":"Jul-16","jpi_all":167.1,"jpi_man":127.9,"jpi_edu":176.5,"jpi_ecu":142.0,"jpi_health":108.8,"jpi_tourism":149.2,"jpi_ict":143.8,"jpi_biotech":141.1,"jpi_public":110.0},{"Date":"Aug-16","jpi_all":142.6,"jpi_man":118.4,"jpi_edu":130.5,"jpi_ecu":109.3,"jpi_health":105.3,"jpi_tourism":136.3,"jpi_ict":115.4,"jpi_biotech":133.5,"jpi_public":91.9},{"Date":"Sep-16","jpi_all":141.8,"jpi_man":123.1,"jpi_edu":121.3,"jpi_ecu":157.8,"jpi_health":116.2,"jpi_tourism":108.7,"jpi_ict":162.9,"jpi_biotech":132.7,"jpi_public":91.2},{"Date":"Oct-16","jpi_all":139.6,"jpi_man":136.7,"jpi_edu":142.6,"jpi_ecu":106.7,"jpi_health":111.1,"jpi_tourism":126.7,"jpi_ict":132.4,"jpi_biotech":141.1,"jpi_public":102.4},{"Date":"Nov-16","jpi_all":118.8,"jpi_man":110.0,"jpi_edu":94.5,"jpi_ecu":93.9,"jpi_health":88.8,"jpi_tourism":123.9,"jpi_ict":117.8,"jpi_biotech":120.7,"jpi_public":77.3},{"Date":"Dec-16","jpi_all":117.2,"jpi_man":112.8,"jpi_edu":101.1,"jpi_ecu":106.3,"jpi_health":95.9,"jpi_tourism":121.2,"jpi_ict":102.8,"jpi_biotech":114.3,"jpi_public":73.5},{"Date":"Jan-17","jpi_all":143.6,"jpi_man":132.2,"jpi_edu":96.7,"jpi_ecu":119.3,"jpi_health":112.2,"jpi_tourism":160.4,"jpi_ict":120.0,"jpi_biotech":152.6,"jpi_public":84.2},{"Date":"Feb-17","jpi_all":146.5,"jpi_man":139.2,"jpi_edu":126.6,"jpi_ecu":128.9,"jpi_health":109.3,"jpi_tourism":122.0,"jpi_ict":140.7,"jpi_biotech":152.9,"jpi_public":81.7},{"Date":"Mar-17","jpi_all":159.3,"jpi_man":147.1,"jpi_edu":195.7,"jpi_ecu":133.0,"jpi_health":120.2,"jpi_tourism":164.0,"jpi_ict":160.5,"jpi_biotech":185.9,"jpi_public":104.6},{"Date":"Apr-17","jpi_all":145.5,"jpi_man":147.2,"jpi_edu":105.5,"jpi_ecu":130.7,"jpi_health":121.8,"jpi_tourism":163.9,"jpi_ict":134.9,"jpi_biotech":147.3,"jpi_public":97.1},{"Date":"May-17","jpi_all":159.1,"jpi_man":128.2,"jpi_edu":156.1,"jpi_ecu":134.6,"jpi_health":117.8,"jpi_tourism":236.0,"jpi_ict":142.4,"jpi_biotech":152.9,"jpi_public":101.9},{"Date":"Jun-17","jpi_all":154.1,"jpi_man":138.9,"jpi_edu":133.2,"jpi_ecu":129.8,"jpi_health":142.7,"jpi_tourism":190.1,"jpi_ict":134.6,"jpi_biotech":150.0,"jpi_public":115.8},{"Date":"Jul-17","jpi_all":148.0,"jpi_man":121.1,"jpi_edu":124.7,"jpi_ecu":143.0,"jpi_health":126.4,"jpi_tourism":140.2,"jpi_ict":147.3,"jpi_biotech":155.0,"jpi_public":107.8},{"Date":"Aug-17","jpi_all":148.6,"jpi_man":133.7,"jpi_edu":138.7,"jpi_ecu":169.3,"jpi_health":118.8,"jpi_tourism":144.2,"jpi_ict":157.1,"jpi_biotech":159.3,"jpi_public":109.2},{"Date":"Sep-17","jpi_all":135.2,"jpi_man":122.1,"jpi_edu":107.8,"jpi_ecu":134.1,"jpi_health":110.1,"jpi_tourism":117.8,"jpi_ict":128.6,"jpi_biotech":149.5,"jpi_public":96.7},{"Date":"Oct-17","jpi_all":145.3,"jpi_man":138.7,"jpi_edu":123.3,"jpi_ecu":143.7,"jpi_health":105.0,"jpi_tourism":119.2,"jpi_ict":144.6,"jpi_biotech":167.3,"jpi_public":99.0},{"Date":"Nov-17","jpi_all":115.8,"jpi_man":113.6,"jpi_edu":97.8,"jpi_ecu":133.3,"jpi_health":101.2,"jpi_tourism":113.2,"jpi_ict":139.5,"jpi_biotech":136.6,"jpi_public":85.0},{"Date":"Dec-17","jpi_all":100.7,"jpi_man":107.3,"jpi_edu":79.6,"jpi_ecu":114.8,"jpi_health":77.1,"jpi_tourism":109.7,"jpi_ict":117.1,"jpi_biotech":143.3,"jpi_public":68.2},{"Date":"Jan-18","jpi_all":119.3,"jpi_man":124.1,"jpi_edu":98.9,"jpi_ecu":130.4,"jpi_health":96.0,"jpi_tourism":158.9,"jpi_ict":141.9,"jpi_biotech":161.1,"jpi_public":85.6},{"Date":"Feb-18","jpi_all":113.6,"jpi_man":123.5,"jpi_edu":122.0,"jpi_ecu":126.3,"jpi_health":89.3,"jpi_tourism":138.8,"jpi_ict":139.4,"jpi_biotech":148.7,"jpi_public":87.1},{"Date":"Mar-18","jpi_all":158.8,"jpi_man":163.6,"jpi_edu":130.2,"jpi_ecu":209.6,"jpi_health":120.6,"jpi_tourism":204.8,"jpi_ict":192.7,"jpi_biotech":243.3,"jpi_public":100.7},{"Date":"Apr-18","jpi_all":179.3,"jpi_man":167.4,"jpi_edu":186.5,"jpi_ecu":232.0,"jpi_health":142.4,"jpi_tourism":247.7,"jpi_ict":199.3,"jpi_biotech":195.4,"jpi_public":119.1},{"Date":"May-18","jpi_all":263.5,"jpi_man":226.1,"jpi_edu":295.7,"jpi_ecu":367.0,"jpi_health":192.5,"jpi_tourism":309.0,"jpi_ict":283.1,"jpi_biotech":265.3,"jpi_public":158.2},{"Date":"Jun-18","jpi_all":182.9,"jpi_man":162.2,"jpi_edu":192.4,"jpi_ecu":243.0,"jpi_health":143.9,"jpi_tourism":195.8,"jpi_ict":196.4,"jpi_biotech":185.7,"jpi_public":101.6},{"Date":"Jul-18","jpi_all":258.5,"jpi_man":230.8,"jpi_edu":287.3,"jpi_ecu":384.3,"jpi_health":187.8,"jpi_tourism":269.9,"jpi_ict":316.0,"jpi_biotech":252.2,"jpi_public":148.2},{"Date":"Aug-18","jpi_all":223.7,"jpi_man":226.4,"jpi_edu":265.3,"jpi_ecu":293.7,"jpi_health":160.7,"jpi_tourism":235.3,"jpi_ict":263.5,"jpi_biotech":236.8,"jpi_public":130.9},{"Date":"Sep-18","jpi_all":215.7,"jpi_man":229.2,"jpi_edu":235.2,"jpi_ecu":281.7,"jpi_health":163.5,"jpi_tourism":222.6,"jpi_ict":262.8,"jpi_biotech":228.9,"jpi_public":130.6},{"Date":"Oct-18","jpi_all":284.5,"jpi_man":295.0,"jpi_edu":242.9,"jpi_ecu":369.3,"jpi_health":216.8,"jpi_tourism":284.8,"jpi_ict":337.1,"jpi_biotech":321.5,"jpi_public":146.7},{"Date":"Nov-18","jpi_all":230.1,"jpi_man":216.4,"jpi_edu":229.7,"jpi_ecu":326.3,"jpi_health":144.6,"jpi_tourism":229.4,"jpi_ict":268.9,"jpi_biotech":213.1,"jpi_public":116.8},{"Date":"Dec-18","jpi_all":225.9,"jpi_man":187.3,"jpi_edu":245.7,"jpi_ecu":268.5,"jpi_health":137.8,"jpi_tourism":213.7,"jpi_ict":288.6,"jpi_biotech":201.2,"jpi_public":120.0},{"Date":"Jan-19","jpi_all":215.1,"jpi_man":229.4,"jpi_edu":204.5,"jpi_ecu":310.0,"jpi_health":146.8,"jpi_tourism":232.8,"jpi_ict":285.9,"jpi_biotech":278.8,"jpi_public":108.9},{"Date":"Feb-19","jpi_all":207.0,"jpi_man":192.9,"jpi_edu":212.9,"jpi_ecu":314.3,"jpi_health":154.0,"jpi_tourism":205.7,"jpi_ict":253.1,"jpi_biotech":225.8,"jpi_public":116.6},{"Date":"Mar-19","jpi_all":259.2,"jpi_man":217.1,"jpi_edu":284.6,"jpi_ecu":329.6,"jpi_health":164.9,"jpi_tourism":259.1,"jpi_ict":269.5,"jpi_biotech":234.8,"jpi_public":139.2},{"Date":"Apr-19","jpi_all":219.3,"jpi_man":201.9,"jpi_edu":229.9,"jpi_ecu":247.8,"jpi_health":156.3,"jpi_tourism":211.9,"jpi_ict":226.8,"jpi_biotech":216.9,"jpi_public":157.0},{"Date":"May-19","jpi_all":283.4,"jpi_man":270.9,"jpi_edu":273.9,"jpi_ecu":403.9,"jpi_health":205.4,"jpi_tourism":299.0,"jpi_ict":370.8,"jpi_biotech":273.4,"jpi_public":156.2},{"Date":"Jun-19","jpi_all":238.1,"jpi_man":207.6,"jpi_edu":241.2,"jpi_ecu":313.0,"jpi_health":172.2,"jpi_tourism":221.9,"jpi_ict":296.6,"jpi_biotech":277.0,"jpi_public":143.0},{"Date":"Jul-19","jpi_all":238.8,"jpi_man":225.1,"jpi_edu":258.7,"jpi_ecu":343.9,"jpi_health":165.9,"jpi_tourism":227.1,"jpi_ict":289.1,"jpi_biotech":222.4,"jpi_public":140.9},{"Date":"Aug-19","jpi_all":306.4,"jpi_man":239.3,"jpi_edu":275.0,"jpi_ecu":402.2,"jpi_health":214.5,"jpi_tourism":291.5,"jpi_ict":341.4,"jpi_biotech":295.0,"jpi_public":163.9},{"Date":"Sep-19","jpi_all":293.4,"jpi_man":259.5,"jpi_edu":233.5,"jpi_ecu":387.6,"jpi_health":218.2,"jpi_tourism":277.5,"jpi_ict":370.7,"jpi_biotech":271.9,"jpi_public":147.3},{"Date":"Oct-19","jpi_all":288.6,"jpi_man":246.1,"jpi_edu":294.0,"jpi_ecu":387.0,"jpi_health":222.6,"jpi_tourism":264.0,"jpi_ict":351.6,"jpi_biotech":293.3,"jpi_public":179.0},{"Date":"Nov-19","jpi_all":268.4,"jpi_man":278.4,"jpi_edu":218.4,"jpi_ecu":373.9,"jpi_health":218.5,"jpi_tourism":243.3,"jpi_ict":361.8,"jpi_biotech":289.9,"jpi_public":144.7},{"Date":"Dec-19","jpi_all":274.1,"jpi_man":247.8,"jpi_edu":260.3,"jpi_ecu":363.9,"jpi_health":227.5,"jpi_tourism":244.7,"jpi_ict":350.2,"jpi_biotech":313.2,"jpi_public":165.5},{"Date":"Jan-20","jpi_all":312.0,"jpi_man":266.2,"jpi_edu":290.0,"jpi_ecu":412.6,"jpi_health":236.1,"jpi_tourism":332.1,"jpi_ict":376.4,"jpi_biotech":360.1,"jpi_public":168.6},{"Date":"Feb-20","jpi_all":284.1,"jpi_man":234.0,"jpi_edu":272.6,"jpi_ecu":369.6,"jpi_health":201.9,"jpi_tourism":270.5,"jpi_ict":343.3,"jpi_biotech":314.9,"jpi_public":155.9},{"Date":"Mar-20","jpi_all":287.1,"jpi_man":246.8,"jpi_edu":241.3,"jpi_ecu":382.4,"jpi_health":194.2,"jpi_tourism":247.2,"jpi_ict":387.5,"jpi_biotech":333.1,"jpi_public":148.3},{"Date":"Apr-20","jpi_all":179.0,"jpi_man":148.1,"jpi_edu":120.9,"jpi_ecu":275.2,"jpi_health":124.2,"jpi_tourism":96.4,"jpi_ict":287.1,"jpi_biotech":225.4,"jpi_public":82.1},{"Date":"May-20","jpi_all":199.0,"jpi_man":157.6,"jpi_edu":142.1,"jpi_ecu":319.3,"jpi_health":142.3,"jpi_tourism":117.8,"jpi_ict":247.5,"jpi_biotech":225.3,"jpi_public":85.9},{"Date":"Jun-20","jpi_all":236.1,"jpi_man":206.1,"jpi_edu":158.0,"jpi_ecu":348.9,"jpi_health":191.3,"jpi_tourism":190.8,"jpi_ict":294.6,"jpi_biotech":256.0,"jpi_public":104.1},{"Date":"Jul-20","jpi_all":216.0,"jpi_man":197.7,"jpi_edu":190.0,"jpi_ecu":337.0,"jpi_health":184.3,"jpi_tourism":152.8,"jpi_ict":265.4,"jpi_biotech":277.5,"jpi_public":129.8},{"Date":"Aug-20","jpi_all":231.3,"jpi_man":205.2,"jpi_edu":180.7,"jpi_ecu":365.2,"jpi_health":211.0,"jpi_tourism":168.3,"jpi_ict":281.2,"jpi_biotech":260.9,"jpi_public":110.7},{"Date":"Sep-20","jpi_all":229.8,"jpi_man":204.7,"jpi_edu":157.0,"jpi_ecu":336.1,"jpi_health":193.9,"jpi_tourism":180.0,"jpi_ict":237.1,"jpi_biotech":246.7,"jpi_public":102.9},{"Date":"Oct-20","jpi_all":228.7,"jpi_man":201.9,"jpi_edu":175.9,"jpi_ecu":345.9,"jpi_health":211.0,"jpi_tourism":171.9,"jpi_ict":247.6,"jpi_biotech":288.5,"jpi_public":119.0},{"Date":"Nov-20","jpi_all":191.9,"jpi_man":187.4,"jpi_edu":173.3,"jpi_ecu":251.3,"jpi_health":168.0,"jpi_tourism":128.6,"jpi_ict":200.1,"jpi_biotech":263.6,"jpi_public":104.7},{"Date":"Dec-20","jpi_all":193.4,"jpi_man":159.2,"jpi_edu":155.4,"jpi_ecu":290.7,"jpi_health":181.4,"jpi_tourism":111.4,"jpi_ict":218.1,"jpi_biotech":267.4,"jpi_public":100.4},{"Date":"Jan-21","jpi_all":231.6,"jpi_man":212.7,"jpi_edu":189.0,"jpi_ecu":339.3,"jpi_health":201.6,"jpi_tourism":133.3,"jpi_ict":262.4,"jpi_biotech":342.1,"jpi_public":113.3},{"Date":"Feb-21","jpi_all":248.6,"jpi_man":250.2,"jpi_edu":186.2,"jpi_ecu":405.0,"jpi_health":219.7,"jpi_tourism":171.3,"jpi_ict":284.8,"jpi_biotech":334.0,"jpi_public":116.8},{"Date":"Mar-21","jpi_all":286.8,"jpi_man":251.9,"jpi_edu":212.4,"jpi_ecu":402.8,"jpi_health":235.5,"jpi_tourism":261.2,"jpi_ict":302.6,"jpi_biotech":367.0,"jpi_public":122.0},{"Date":"Apr-21","jpi_all":310.5,"jpi_man":248.0,"jpi_edu":223.5,"jpi_ecu":469.6,"jpi_health":262.1,"jpi_tourism":317.0,"jpi_ict":299.6,"jpi_biotech":367.9,"jpi_public":131.7},{"Date":"May-21","jpi_all":321.1,"jpi_man":282.0,"jpi_edu":239.4,"jpi_ecu":450.2,"jpi_health":304.9,"jpi_tourism":381.2,"jpi_ict":296.4,"jpi_biotech":421.7,"jpi_public":146.8},{"Date":"Jun-21","jpi_all":299.2,"jpi_man":255.5,"jpi_edu":248.6,"jpi_ecu":428.5,"jpi_health":258.2,"jpi_tourism":354.5,"jpi_ict":299.6,"jpi_biotech":389.4,"jpi_public":149.5},{"Date":"Jul-21","jpi_all":295.0,"jpi_man":240.4,"jpi_edu":246.4,"jpi_ecu":413.7,"jpi_health":239.2,"jpi_tourism":357.6,"jpi_ict":305.9,"jpi_biotech":377.5,"jpi_public":133.3},{"Date":"Aug-21","jpi_all":295.9,"jpi_man":255.3,"jpi_edu":252.4,"jpi_ecu":416.7,"jpi_health":271.8,"jpi_tourism":337.9,"jpi_ict":287.4,"jpi_biotech":343.1,"jpi_public":152.5},{"Date":"Sep-21","jpi_all":270.1,"jpi_man":218.0,"jpi_edu":228.7,"jpi_ecu":369.8,"jpi_health":239.2,"jpi_tourism":279.4,"jpi_ict":269.1,"jpi_biotech":377.9,"jpi_public":135.5},{"Date":"Oct-21","jpi_all":300.5,"jpi_man":254.7,"jpi_edu":247.4,"jpi_ecu":392.4,"jpi_health":265.5,"jpi_tourism":317.0,"jpi_ict":296.1,"jpi_biotech":554.8,"jpi_public":157.6},{"Date":"Nov-21","jpi_all":303.8,"jpi_man":273.6,"jpi_edu":284.6,"jpi_ecu":407.8,"jpi_health":257.9,"jpi_tourism":366.6,"jpi_ict":370.2,"jpi_biotech":566.5,"jpi_public":168.9},{"Date":"Dec-21","jpi_all":296.4,"jpi_man":270.5,"jpi_edu":255.1,"jpi_ecu":378.0,"jpi_health":269.1,"jpi_tourism":316.2,"jpi_ict":303.1,"jpi_biotech":419.6,"jpi_public":154.6},{"Date":"Jan-22","jpi_all":306.6,"jpi_man":280.3,"jpi_edu":232.4,"jpi_ecu":415.2,"jpi_health":272.9,"jpi_tourism":294.5,"jpi_ict":355.4,"jpi_biotech":473.4,"jpi_public":144.8},{"Date":"Feb-22","jpi_all":345.1,"jpi_man":358.2,"jpi_edu":270.6,"jpi_ecu":445.2,"jpi_health":301.5,"jpi_tourism":380.7,"jpi_ict":404.0,"jpi_biotech":579.8,"jpi_public":171.6},{"Date":"Mar-22","jpi_all":359.2,"jpi_man":312.3,"jpi_edu":277.8,"jpi_ecu":422.8,"jpi_health":336.9,"jpi_tourism":417.5,"jpi_ict":363.6,"jpi_biotech":481.4,"jpi_public":196.1},{"Date":"Apr-22","jpi_all":356.5,"jpi_man":318.8,"jpi_edu":266.3,"jpi_ecu":455.4,"jpi_health":312.4,"jpi_tourism":362.5,"jpi_ict":356.9,"jpi_biotech":526.3,"jpi_public":180.6},{"Date":"May-22","jpi_all":345.9,"jpi_man":357.1,"jpi_edu":289.3,"jpi_ecu":436.7,"jpi_health":341.5,"jpi_tourism":396.0,"jpi_ict":358.8,"jpi_biotech":477.4,"jpi_public":197.5},{"Date":"Jun-22","jpi_all":356.9,"jpi_man":366.5,"jpi_edu":274.1,"jpi_ecu":470.4,"jpi_health":341.4,"jpi_tourism":363.5,"jpi_ict":366.9,"jpi_biotech":432.9,"jpi_public":200.2},{"Date":"Jul-22","jpi_all":342.8,"jpi_man":326.5,"jpi_edu":291.4,"jpi_ecu":418.7,"jpi_health":319.1,"jpi_tourism":358.8,"jpi_ict":338.5,"jpi_biotech":391.8,"jpi_public":186.5},{"Date":"Aug-22","jpi_all":296.9,"jpi_man":322.7,"jpi_edu":254.4,"jpi_ecu":365.9,"jpi_health":278.8,"jpi_tourism":326.8,"jpi_ict":267.6,"jpi_biotech":368.2,"jpi_public":168.8},{"Date":"Sep-22","jpi_all":304.4,"jpi_man":308.2,"jpi_edu":262.5,"jpi_ecu":369.3,"jpi_health":288.3,"jpi_tourism":304.8,"jpi_ict":292.5,"jpi_biotech":365.1,"jpi_public":186.6},{"Date":"Oct-22","jpi_all":307.9,"jpi_man":312.7,"jpi_edu":278.6,"jpi_ecu":401.5,"jpi_health":293.4,"jpi_tourism":334.4,"jpi_ict":295.4,"jpi_biotech":385.1,"jpi_public":182.6},{"Date":"Nov-22","jpi_all":276.0,"jpi_man":278.6,"jpi_edu":262.7,"jpi_ecu":354.6,"jpi_health":274.9,"jpi_tourism":293.4,"jpi_ict":276.5,"jpi_biotech":300.7,"jpi_public":169.2},{"Date":"Dec-22","jpi_all":245.5,"jpi_man":219.4,"jpi_edu":244.8,"jpi_ecu":330.4,"jpi_health":257.6,"jpi_tourism":271.3,"jpi_ict":208.8,"jpi_biotech":273.0,"jpi_public":163.7},{"Date":"Jan-23","jpi_all":258.0,"jpi_man":233.4,"jpi_edu":288.2,"jpi_ecu":351.5,"jpi_health":264.1,"jpi_tourism":297.5,"jpi_ict":236.1,"jpi_biotech":292.8,"jpi_public":177.6},{"Date":"Feb-23","jpi_all":239.0,"jpi_man":203.9,"jpi_edu":250.5,"jpi_ecu":330.2,"jpi_health":265.2,"jpi_tourism":308.1,"jpi_ict":214.9,"jpi_biotech":247.4,"jpi_public":160.6},{"Date":"Mar-23","jpi_all":265.4,"jpi_man":228.2,"jpi_edu":305.9,"jpi_ecu":380.2,"jpi_health":328.9,"jpi_tourism":330.0,"jpi_ict":207.5,"jpi_biotech":260.7,"jpi_public":198.8},{"Date":"Apr-23","jpi_all":240.4,"jpi_man":208.9,"jpi_edu":270.5,"jpi_ecu":359.8,"jpi_health":302.5,"jpi_tourism":297.0,"jpi_ict":187.8,"jpi_biotech":256.0,"jpi_public":200.0},{"Date":"May-23","jpi_all":245.7,"jpi_man":210.3,"jpi_edu":274.3,"jpi_ecu":365.7,"jpi_health":322.5,"jpi_tourism":300.6,"jpi_ict":167.6,"jpi_biotech":244.6,"jpi_public":195.6},{"Date":"Jun-23","jpi_all":221.0,"jpi_man":215.9,"jpi_edu":249.1,"jpi_ecu":373.9,"jpi_health":248.2,"jpi_tourism":291.9,"jpi_ict":181.5,"jpi_biotech":213.5,"jpi_public":159.4},{"Date":"Jul-23","jpi_all":219.0,"jpi_man":174.3,"jpi_edu":305.2,"jpi_ecu":340.4,"jpi_health":268.6,"jpi_tourism":271.9,"jpi_ict":150.5,"jpi_biotech":201.2,"jpi_public":175.8},{"Date":"Aug-23","jpi_all":225.0,"jpi_man":187.1,"jpi_edu":274.5,"jpi_ecu":397.2,"jpi_health":234.4,"jpi_tourism":289.2,"jpi_ict":201.4,"jpi_biotech":206.7,"jpi_public":176.7},{"Date":"Sep-23","jpi_all":198.7,"jpi_man":164.7,"jpi_edu":247.8,"jpi_ecu":345.9,"jpi_health":201.3,"jpi_tourism":233.1,"jpi_ict":162.0,"jpi_biotech":201.2,"jpi_public":145.5},{"Date":"Oct-23","jpi_all":200.2,"jpi_man":161.3,"jpi_edu":244.0,"jpi_ecu":329.8,"jpi_health":209.1,"jpi_tourism":241.4,"jpi_ict":164.7,"jpi_biotech":186.1,"jpi_public":145.1},{"Date":"Nov-23","jpi_all":170.7,"jpi_man":136.6,"jpi_edu":194.2,"jpi_ecu":270.4,"jpi_health":177.3,"jpi_tourism":205.8,"jpi_ict":142.4,"jpi_biotech":164.9,"jpi_public":120.4},{"Date":"Dec-23","jpi_all":176.1,"jpi_man":127.1,"jpi_edu":213.5,"jpi_ecu":280.2,"jpi_health":213.8,"jpi_tourism":195.9,"jpi_ict":128.2,"jpi_biotech":162.6,"jpi_public":132.3},{"Date":"Jan-24","jpi_all":209.1,"jpi_man":182.9,"jpi_edu":203.9,"jpi_ecu":369.3,"jpi_health":240.8,"jpi_tourism":273.8,"jpi_ict":156.5,"jpi_biotech":179.2,"jpi_public":125.3},{"Date":"Feb-24","jpi_all":191.2,"jpi_man":157.6,"jpi_edu":204.9,"jpi_ecu":335.2,"jpi_health":214.9,"jpi_tourism":218.1,"jpi_ict":165.2,"jpi_biotech":172.3,"jpi_public":126.0},{"Date":"Mar-24","jpi_all":198.9,"jpi_man":164.6,"jpi_edu":186.0,"jpi_ecu":338.5,"jpi_health":218.6,"jpi_tourism":258.7,"jpi_ict":164.9,"jpi_biotech":180.5,"jpi_public":125.6},{"Date":"Apr-24","jpi_all":192.1,"jpi_man":156.8,"jpi_edu":192.7,"jpi_ecu":297.0,"jpi_health":247.7,"jpi_tourism":271.1,"jpi_ict":137.6,"jpi_biotech":190.3,"jpi_public":155.4},{"Date":"May-24","jpi_all":197.7,"jpi_man":173.2,"jpi_edu":230.8,"jpi_ecu":332.8,"jpi_health":217.4,"jpi_tourism":251.0,"jpi_ict":137.8,"jpi_biotech":185.5,"jpi_public":162.7},{"Date":"Jun-24","jpi_all":195.2,"jpi_man":168.2,"jpi_edu":228.7,"jpi_ecu":316.3,"jpi_health":205.0,"jpi_tourism":239.8,"jpi_ict":140.8,"jpi_biotech":180.5,"jpi_public":133.4},{"Date":"Jul-24","jpi_all":197.5,"jpi_man":173.1,"jpi_edu":232.0,"jpi_ecu":289.8,"jpi_health":213.9,"jpi_tourism":243.7,"jpi_ict":134.6,"jpi_biotech":191.6,"jpi_public":139.5},{"Date":"Aug-24","jpi_all":187.7,"jpi_man":180.3,"jpi_edu":193.1,"jpi_ecu":294.8,"jpi_health":212.1,"jpi_tourism":204.8,"jpi_ict":164.8,"jpi_biotech":192.8,"jpi_public":128.1},{"Date":"Sep-24","jpi_all":196.7,"jpi_man":189.9,"jpi_edu":200.5,"jpi_ecu":332.6,"jpi_health":202.0,"jpi_tourism":203.8,"jpi_ict":179.2,"jpi_biotech":177.6,"jpi_public":114.1},{"Date":"Oct-24","jpi_all":199.3,"jpi_man":178.6,"jpi_edu":180.8,"jpi_ecu":324.1,"jpi_health":205.7,"jpi_tourism":218.5,"jpi_ict":169.1,"jpi_biotech":213.5,"jpi_public":113.6},{"Date":"Nov-24","jpi_all":171.1,"jpi_man":153.8,"jpi_edu":151.3,"jpi_ecu":243.7,"jpi_health":203.4,"jpi_tourism":195.4,"jpi_ict":158.5,"jpi_biotech":167.7,"jpi_public":102.5},{"Date":"Dec-24","jpi_all":159.3,"jpi_man":134.0,"jpi_edu":130.0,"jpi_ecu":250.7,"jpi_health":166.3,"jpi_tourism":182.9,"jpi_ict":119.4,"jpi_biotech":138.5,"jpi_public":86.1},{"Date":"Jan-25","jpi_all":197.7,"jpi_man":188.0,"jpi_edu":180.6,"jpi_ecu":305.2,"jpi_health":203.8,"jpi_tourism":246.1,"jpi_ict":146.6,"jpi_biotech":193.1,"jpi_public":108.4},{"Date":"Feb-25","jpi_all":180.9,"jpi_man":154.5,"jpi_edu":174.6,"jpi_ecu":287.4,"jpi_health":177.9,"jpi_tourism":218.9,"jpi_ict":135.5,"jpi_biotech":166.9,"jpi_public":106.9},{"Date":"Mar-25","jpi_all":188.7,"jpi_man":183.4,"jpi_edu":146.2,"jpi_ecu":297.2,"jpi_health":200.7,"jpi_tourism":256.3,"jpi_ict":134.8,"jpi_biotech":177.6,"jpi_public":98.6},{"Date":"Apr-25","jpi_all":186.1,"jpi_man":177.2,"jpi_edu":134.9,"jpi_ecu":288.3,"jpi_health":203.4,"jpi_tourism":232.6,"jpi_ict":144.8,"jpi_biotech":169.4,"jpi_public":109.6},{"Date":"May-25","jpi_all":180.8,"jpi_man":186.1,"jpi_edu":138.5,"jpi_ecu":255.2,"jpi_health":187.4,"jpi_tourism":229.4,"jpi_ict":149.9,"jpi_biotech":173.4,"jpi_public":87.6},{"Date":"Jun-25","jpi_all":189.8,"jpi_man":192.1,"jpi_edu":172.5,"jpi_ecu":287.6,"jpi_health":203.2,"jpi_tourism":234.3,"jpi_ict":145.8,"jpi_biotech":167.0,"jpi_public":117.3},{"Date":"Jul-25","jpi_all":186.0,"jpi_man":155.3,"jpi_edu":157.5,"jpi_ecu":268.5,"jpi_health":195.8,"jpi_tourism":188.9,"jpi_ict":173.3,"jpi_biotech":155.0,"jpi_public":112.3},{"Date":"Aug-25","jpi_all":172.0,"jpi_man":156.3,"jpi_edu":152.2,"jpi_ecu":250.2,"jpi_health":172.2,"jpi_tourism":190.2,"jpi_ict":148.9,"jpi_biotech":140.2,"jpi_public":101.4},{"Date":"Sep-25","jpi_all":182.7,"jpi_man":183.3,"jpi_edu":153.1,"jpi_ecu":285.7,"jpi_health":186.5,"jpi_tourism":206.3,"jpi_ict":172.1,"jpi_biotech":187.2,"jpi_public":103.0},{"Date":"Oct-25","jpi_all":184.7,"jpi_man":182.3,"jpi_edu":136.8,"jpi_ecu":284.6,"jpi_health":197.6,"jpi_tourism":187.9,"jpi_ict":168.4,"jpi_biotech":151.8,"jpi_public":95.4},{"Date":"Nov-25","jpi_all":157.3,"jpi_man":154.5,"jpi_edu":120.2,"jpi_ecu":218.9,"jpi_health":171.4,"jpi_tourism":149.3,"jpi_ict":142.7,"jpi_biotech":143.5,"jpi_public":81.5},{"Date":"Dec-25","jpi_all":165.0,"jpi_man":140.8,"jpi_edu":135.4,"jpi_ecu":239.6,"jpi_health":163.2,"jpi_tourism":186.1,"jpi_ict":158.0,"jpi_biotech":156.4,"jpi_public":89.1},{"Date":"Jan-26","jpi_all":180.2,"jpi_man":171.5,"jpi_edu":139.7,"jpi_ecu":300.7,"jpi_health":184.5,"jpi_tourism":180.8,"jpi_ict":147.9,"jpi_biotech":170.8,"jpi_public":97.5},{"Date":"Feb-26","jpi_all":187.6,"jpi_man":201.2,"jpi_edu":133.2,"jpi_ecu":288.7,"jpi_health":192.1,"jpi_tourism":185.4,"jpi_ict":169.1,"jpi_biotech":174.7,"jpi_public":90.3},{"Date":"Mar-26","jpi_all":191.9,"jpi_man":193.0,"jpi_edu":160.7,"jpi_ecu":323.3,"jpi_health":173.7,"jpi_tourism":247.3,"jpi_ict":150.0,"jpi_biotech":182.9,"jpi_public":105.3},{"Date":"Apr-26","jpi_all":181.2,"jpi_man":199.5,"jpi_edu":145.8,"jpi_ecu":302.6,"jpi_health":172.7,"jpi_tourism":194.8,"jpi_ict":154.5,"jpi_biotech":171.3,"jpi_public":96.2},{"Date":"May-26","jpi_all":189.1,"jpi_man":200.2,"jpi_edu":148.2,"jpi_ecu":315.4,"jpi_health":171.4,"jpi_tourism":210.5,"jpi_ict":152.6,"jpi_biotech":180.9,"jpi_public":96.5},{"Date":"Jun-26","jpi_all":185.4,"jpi_man":182.1,"jpi_edu":162.4,"jpi_ecu":290.9,"jpi_health":170.9,"jpi_tourism":215.6,"jpi_ict":168.1,"jpi_biotech":162.4,"jpi_public":97.1},{"Date":"Jul-26","jpi_all":185.2,"jpi_man":219.3,"jpi_edu":171.9,"jpi_ecu":303.5,"jpi_health":176.0,"jpi_tourism":183.8,"jpi_ict":151.3,"jpi_biotech":175.7,"jpi_public":108.4},{"Date":"Aug-26","jpi_all":183.4,"jpi_man":180.5,"jpi_edu":181.5,"jpi_ecu":304.3,"jpi_health":176.6,"jpi_tourism":183.3,"jpi_ict":163.5,"jpi_biotech":176.3,"jpi_public":114.4},{"Date":"Sep-26","jpi_all":196.5,"jpi_man":222.4,"jpi_edu":152.6,"jpi_ecu":343.5,"jpi_health":185.1,"jpi_tourism":197.3,"jpi_ict":184.5,"jpi_biotech":179.2,"jpi_public":102.4},{"Date":"Oct-26","jpi_all":186.8,"jpi_man":184.7,"jpi_edu":172.8,"jpi_ecu":309.8,"jpi_health":165.9,"jpi_tourism":170.2,"jpi_ict":181.2,"jpi_biotech":176.0,"jpi_public":108.8}];
+
+    const SECTOR_TO_JPI = {
+      "Advanced Manufacturing": "jpi_man",
+      "Education & Human Development": "jpi_edu",
+      "Energy, Construction & Utilities": "jpi_ecu",
+      "Healthcare": "jpi_health",
+      "Hospitality & Tourism": "jpi_tourism",
+      "ICT & Digital Media": "jpi_ict",
+      "Life Sciences & Biotechnology": "jpi_biotech",
+      "Public Administration": "jpi_public"
+    };
+
+    Chart.defaults.font.family = "'Aptos', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif";
+    Chart.defaults.color = '#2C3347';
+
+    function wrapText(ctx, text, maxWidth) {
+      if (!maxWidth) return [text];
+      const words = text.split(' ');
+      const lines = [];
+      let current = '';
+      words.forEach(word => {
+        const test = current ? current + ' ' + word : word;
+        if (ctx.measureText(test).width > maxWidth && current) {
+          lines.push(current);
+          current = word;
+        } else {
+          current = test;
+        }
+      });
+      if (current) lines.push(current);
+      return lines;
+    }
+
+    // Custom plugin to draw end-of-line labels cleanly without overlap (supports wrapping)
+    const endLineLabelsPlugin = {
+      id: 'endLineLabels',
+      afterDatasetsDraw(chart, args, pluginOptions) {
+        if (!pluginOptions || !pluginOptions.enabled) return;
+        const { ctx, chartArea } = chart;
+        const maxWidth = pluginOptions.maxWidth || null;
+        const lineHeight = 12;
+        const items = [];
+
+        ctx.save();
+        ctx.font = "600 11px 'Aptos', 'Segoe UI', sans-serif";
+
+        chart.data.datasets.forEach((dataset, i) => {
+          const meta = chart.getDatasetMeta(i);
+          if (meta.hidden || !meta.data.length) return;
+          const lastPoint = meta.data[meta.data.length - 1];
+          if (!lastPoint) return;
+          const labelText = dataset.shortLabel || dataset.label;
+          const lines = wrapText(ctx, labelText, maxWidth);
+          items.push({
+            lines,
+            height: lines.length * lineHeight,
+            color: dataset.borderColor,
+            x: lastPoint.x + 6,
+            y: lastPoint.y
+          });
+        });
+
+        items.sort((a, b) => a.y - b.y);
+        for (let i = 1; i < items.length; i++) {
+          const prev = items[i - 1];
+          const curr = items[i];
+          const minGap = (prev.height + curr.height) / 2 + 4;
+          if (curr.y - prev.y < minGap) {
+            curr.y = prev.y + minGap;
+          }
+        }
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        items.forEach(item => {
+          const halfH = item.height / 2;
+          const centerY = Math.max(chartArea.top + halfH + 2, Math.min(chartArea.bottom - halfH - 2, item.y));
+          const startY = centerY - ((item.lines.length - 1) * lineHeight) / 2;
+          ctx.fillStyle = item.color;
+          item.lines.forEach((line, idx) => {
+            ctx.fillText(line, item.x, startY + idx * lineHeight);
+          });
+        });
+        ctx.restore();
+      }
+    };
+    Chart.register(endLineLabelsPlugin);
+
+    const charts = {};
+
+    function truncateLabel(str, maxLen = 26) {
+      if (!str) return '';
+      return str.length > maxLen ? str.slice(0, maxLen - 1) + '…' : str;
+    }
+
+    function fmtNum(val) {
+      return Number(val).toLocaleString('en-US', { maximumFractionDigits: 1 });
+    }
+
+    function destroyChart(id) {
+      if (charts[id]) {
+        charts[id].destroy();
+        charts[id] = null;
+      }
+    }
+
+    // Block 1: Total jobs trend (2015-2025)
+    function renderBlock1(sector, compareOn) {
+      destroyChart('chart1');
+      const ctx = document.getElementById('chart1').getContext('2d');
+      const rows = DATA_JOBS.filter(d => d.sector_label === sector && d.year >= 2015 && d.year <= 2025);
+      const years = [...new Set(rows.map(d => d.year))].sort((a, b) => a - b);
+
+      let datasets = [];
+      let yTitle = 'Number of people employed';
+      let rightPad = 14;
+
+      if (!compareOn) {
+        const sdRows = rows.filter(d => d.region === 'jobs_sd');
+        const map = new Map(sdRows.map(d => [d.year, d.jobs]));
+        datasets = [{
+          label: 'San Diego',
+          data: years.map(y => map.get(y) ?? null),
+          borderColor: '#D95B32',
+          backgroundColor: 'rgba(217, 91, 50, 0.1)',
+          borderWidth: 2.5,
+          pointRadius: 2.5,
+          pointHoverRadius: 5,
+          tension: 0.25,
+          fill: false
+        }];
+      } else {
+        yTitle = 'Number of people employed (indexed 2020=100)';
+        rightPad = 82;
+        const regionConfigs = [
+          { label: 'San Diego', color: '#D95B32' },
+          { label: 'California', color: '#06B7DF' },
+          { label: 'United States', color: '#808080' }
+        ];
+        datasets = regionConfigs.map(cfg => {
+          const rRows = rows.filter(d => d.region_label === cfg.label);
+          const map = new Map(rRows.map(d => [d.year, d.jobs_indexed]));
+          return {
+            label: cfg.label,
+            data: years.map(y => map.get(y) ?? null),
+            borderColor: cfg.color,
+            backgroundColor: cfg.color,
+            borderWidth: 2.3,
+            pointRadius: 2,
+            pointHoverRadius: 5,
+            tension: 0.25,
+            fill: false
+          };
+        });
+      }
+
+      charts['chart1'] = new Chart(ctx, {
+        type: 'line',
+        data: { labels: years, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { right: rightPad, top: 6 } },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            endLineLabels: { enabled: compareOn },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${fmtNum(ctx.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 11 } }
+            },
+            y: {
+              title: { display: true, text: yTitle, font: { size: 11, weight: '600' } },
+              grid: { color: '#ECEFF4' },
+              ticks: {
+                font: { size: 11 },
+                callback: (v) => compareOn ? v : Number(v).toLocaleString('en-US')
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // Block 2: Hires and separations (2015-2025)
+    function renderBlock2(sector) {
+      destroyChart('chart2');
+      const ctx = document.getElementById('chart2').getContext('2d');
+      const rows = DATA_HS
+        .filter(d => d.sector_label === sector && d.year >= 2015 && d.year <= 2025)
+        .sort((a, b) => a.year - b.year);
+
+      const years = rows.map(d => d.year);
+      charts['chart2'] = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: years,
+          datasets: [
+            {
+              label: 'Hires',
+              data: rows.map(d => d.hires_k),
+              borderColor: '#D95B32',
+              backgroundColor: '#D95B32',
+              borderWidth: 2.4,
+              pointRadius: 2.2,
+              pointHoverRadius: 5,
+              tension: 0.25
+            },
+            {
+              label: 'Separations',
+              data: rows.map(d => d.separations_k),
+              borderColor: '#06B7DF',
+              backgroundColor: '#06B7DF',
+              borderWidth: 2.4,
+              pointRadius: 2.2,
+              pointHoverRadius: 5,
+              tension: 0.25
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { right: 74, top: 6 } },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            endLineLabels: { enabled: true },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${fmtNum(ctx.parsed.y)}k`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+            y: {
+              title: { display: true, text: 'Thousand people', font: { size: 11, weight: '600' } },
+              grid: { color: '#ECEFF4' },
+              ticks: { font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    // Block 3: Demographic change (2015-2025)
+    function renderBlock3(sector) {
+      destroyChart('chart3');
+      const ctx = document.getElementById('chart3').getContext('2d');
+      const order = ['Youth', 'Female', 'Diversity'];
+      const colors = ['#06B7DF', '#3A6AAE', '#2C3347'];
+      const sectorRows = DATA_DEMO.filter(d => d.priority_sector === sector);
+
+      const orderedRows = order.map(g => sectorRows.find(r => r.group === g) || { group: g, change: 0, label: '' });
+
+      charts['chart3'] = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: order,
+          datasets: [{
+            label: 'Change (pp)',
+            data: orderedRows.map(r => r.change),
+            backgroundColor: colors,
+            borderRadius: 4,
+            barPercentage: 0.6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const row = orderedRows[ctx.dataIndex];
+                  const sign = row.change > 0 ? '+' : '';
+                  return `${row.group}: ${sign}${row.change} pp (${row.label})`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              title: {
+                display: true,
+                text: 'Increased in share of workforce (percentage points)',
+                font: { size: 11, weight: '600' }
+              },
+              grid: { color: '#ECEFF4' },
+              ticks: { font: { size: 11 } }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { font: { size: 12, weight: '600' } }
+            }
+          }
+        }
+      });
+    }
+
+    // Helper for Blocks 4 & 5: Stacked Horizontal Bar Charts
+    function renderStackedTop5(canvasId, sector, varName) {
+      destroyChart(canvasId);
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      const rows = DATA_TOP
+        .filter(d => d['Priority Sector'] === sector && d.var === varName)
+        .sort((a, b) => b.y2024 - a.y2024)
+        .slice(0, 5);
+
+      const fullLabels = rows.map(r => r.label);
+      const shortLabels = rows.map(r => truncateLabel(r.label, 24));
+
+      charts[canvasId] = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: shortLabels,
+          datasets: [
+            {
+              label: '2024 Jobs',
+              data: rows.map(r => r.y2024),
+              backgroundColor: '#3A6AAE',
+              borderRadius: 2
+            },
+            {
+              label: 'Growth',
+              data: rows.map(r => r.growth ?? 0),
+              backgroundColor: '#06B7DF',
+              borderRadius: 2
+            }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: true,
+              position: 'top',
+              align: 'end',
+              labels: { boxWidth: 12, font: { size: 11 } }
+            },
+            tooltip: {
+              callbacks: {
+                title: (items) => fullLabels[items[0].dataIndex],
+                label: (ctx) => `${ctx.dataset.label}: ${fmtNum(ctx.parsed.x)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              stacked: true,
+              grid: { color: '#ECEFF4' },
+              ticks: { font: { size: 10.5 } }
+            },
+            y: {
+              stacked: true,
+              grid: { display: false },
+              ticks: { font: { size: 10.5 } }
+            }
+          }
+        }
+      });
+    }
+
+    // Block 6: Job postings trend (2015-2026)
+    function renderBlock6(sector) {
+      destroyChart('chart6');
+      const ctx = document.getElementById('chart6').getContext('2d');
+      const col = SECTOR_TO_JPI[sector];
+      const labels = DATA_JPT.map(d => d.Date);
+
+      charts['chart6'] = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'All',
+              data: DATA_JPT.map(d => d.jpi_all),
+              borderColor: '#84D9F7',
+              backgroundColor: '#84D9F7',
+              borderWidth: 2,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.2
+            },
+            {
+              label: sector,
+              data: DATA_JPT.map(d => d[col]),
+              borderColor: '#D95B32',
+              backgroundColor: '#D95B32',
+              borderWidth: 2.2,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { right: 98, top: 6 } },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            endLineLabels: { enabled: true, maxWidth: 88 },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${fmtNum(ctx.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                font: { size: 10 },
+                maxTicksLimit: 7
+              }
+            },
+            y: {
+              title: {
+                display: true,
+                text: 'Job postings, indexed (January 2015=100)',
+                font: { size: 10.5, weight: '600' }
+              },
+              grid: { color: '#ECEFF4' },
+              ticks: { font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    // Helper for Blocks 7, 8, 9: Single-series Horizontal Bar Charts
+    function renderSingleTop5(canvasId, sector, varName, barColor) {
+      destroyChart(canvasId);
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      const rows = DATA_TOP
+        .filter(d => d['Priority Sector'] === sector && d.var === varName)
+        .sort((a, b) => b.y2024 - a.y2024)
+        .slice(0, 5);
+
+      const fullLabels = rows.map(r => r.label);
+      const shortLabels = rows.map(r => truncateLabel(r.label, 24));
+
+      charts[canvasId] = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: shortLabels,
+          datasets: [{
+            label: 'Postings (2025)',
+            data: rows.map(r => r.y2024),
+            backgroundColor: barColor,
+            borderRadius: 4,
+            barPercentage: 0.72
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: (items) => fullLabels[items[0].dataIndex],
+                label: (ctx) => `Value: ${fmtNum(ctx.parsed.x)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: '#ECEFF4' },
+              ticks: { font: { size: 10.5 } }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { font: { size: 10.5 } }
+            }
+          }
+        }
+      });
+    }
+
+    function updateDashboard() {
+      const sector = document.getElementById('sectorSelect').value;
+      const compareOn = document.getElementById('compareToggle').checked;
+
+      renderBlock1(sector, compareOn);
+      renderBlock2(sector);
+      renderBlock3(sector);
+      renderStackedTop5('chart4', sector, 'top5ind');
+      renderStackedTop5('chart5', sector, 'top5occ');
+      renderBlock6(sector);
+      renderSingleTop5('chart7', sector, 'top5jpt', '#06B7DF');
+      renderSingleTop5('chart8', sector, 'top5jpf', '#3A6AAE');
+      renderSingleTop5('chart9', sector, 'top5jps', '#2C3347');
+    }
+
+    document.getElementById('sectorSelect').addEventListener('change', updateDashboard);
+    document.getElementById('compareToggle').addEventListener('change', () => {
+      const sector = document.getElementById('sectorSelect').value;
+      const compareOn = document.getElementById('compareToggle').checked;
+      renderBlock1(sector, compareOn);
+    });
+
+    updateDashboard();
+  </script>
+</body>
+</html>
